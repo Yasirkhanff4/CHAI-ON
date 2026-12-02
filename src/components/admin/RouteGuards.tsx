@@ -48,9 +48,14 @@ export function RequireStaff({ children }: GuardProps) {
         title="Admin panel not configured"
         description="Add the Firebase environment variables (see DEPLOYMENT.md) and deploy the Cloud Functions to enable the admin panel."
         action={
-          <Link to="/" className={buttonClasses('secondary', 'md')}>
+          <a
+            href="/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className={buttonClasses('secondary', 'md')}
+          >
             Back to the site
-          </Link>
+          </a>
         }
       />
     )
@@ -77,9 +82,14 @@ export function RequireStaff({ children }: GuardProps) {
         title="Staff access only"
         description="This account is a customer account. Admin access is granted by CHAYON with Firebase custom claims. There is no public admin registration."
         action={
-          <Link to="/" className={buttonClasses('secondary', 'md')}>
+          <a
+            href="/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className={buttonClasses('secondary', 'md')}
+          >
             Back to the site
-          </Link>
+          </a>
         }
       />
     )

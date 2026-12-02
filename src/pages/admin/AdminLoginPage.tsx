@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { AlertCircle, ShieldCheck } from 'lucide-react'
-import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { Navigate, useNavigate } from 'react-router-dom'
+import { AdminPwaSetup } from '@/components/admin/AdminPwaSetup'
+import { InstallAdminToast } from '@/components/admin/InstallAdminToast'
 import { Logo } from '@/components/brand/Logo'
 import { Container } from '@/components/ui/Container'
 import { FormField } from '@/components/ui/FormField'
@@ -21,7 +23,7 @@ export function AdminLoginPage() {
   const [submitting, setSubmitting] = useState(false)
 
   if (profile && (isAdmin || isDeliveryStaff)) {
-    return <Navigate to="/admin" replace />
+    return <Navigate to="/admin/" replace />
   }
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -48,7 +50,7 @@ export function AdminLoginPage() {
         return
       }
 
-      navigate('/admin', { replace: true })
+      navigate('/admin/', { replace: true })
     } catch (loginError) {
       setError(describeFirebaseError(loginError, 'We could not sign you in.'))
       setSubmitting(false)
@@ -57,10 +59,11 @@ export function AdminLoginPage() {
 
   return (
     <div className="flex min-h-screen flex-col justify-center bg-brand-maroon py-12">
+      <AdminPwaSetup />
       <Container>
         <div className="mx-auto w-full max-w-md">
           <div className="flex justify-center">
-            <Logo onDark />
+            <Logo onDark external />
           </div>
 
           <div className="mt-8 rounded-xl border border-off-white/15 bg-off-white px-6 py-8 shadow-lift sm:px-8">
@@ -116,12 +119,14 @@ export function AdminLoginPage() {
               />
 
               <div className="flex justify-end">
-                <Link
-                  to="/forgot-password"
+                <a
+                  href="/forgot-password"
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="text-[12.5px] font-medium text-brand-red hover:text-brand-maroon"
                 >
                   Forgot password?
-                </Link>
+                </a>
               </div>
 
               <button
@@ -135,13 +140,19 @@ export function AdminLoginPage() {
             </form>
 
             <p className="mt-5 border-t border-soft-pink/70 pt-4 text-center text-[11.5px] text-brand-brown/60">
-              <Link to="/" className="font-medium text-brand-red hover:text-brand-maroon">
+              <a
+                href="/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium text-brand-red hover:text-brand-maroon"
+              >
                 Back to CHAYON
-              </Link>
+              </a>
             </p>
           </div>
         </div>
       </Container>
+      <InstallAdminToast />
     </div>
   )
 }

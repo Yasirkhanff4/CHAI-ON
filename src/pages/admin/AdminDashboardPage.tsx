@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { AlertCircle, Armchair, ClipboardList, Clock, TrendingUp } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { InstallAdminToast } from '@/components/admin/InstallAdminToast'
+import { AdminPushBanner } from '@/components/admin/AdminPushBanner'
 import { StatusBadge } from '@/components/orders/StatusBadge'
 import { Container } from '@/components/ui/Container'
 import { useAuth } from '@/context/authContext'
@@ -84,6 +86,7 @@ export function AdminDashboardPage() {
 
   return (
     <Container>
+      <AdminPushBanner />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-display text-[30px] leading-tight text-brand-brown">Dashboard</h1>
@@ -183,6 +186,7 @@ export function AdminDashboardPage() {
           </ul>
         )}
       </div>
+      <InstallAdminToast />
     </Container>
   )
 }

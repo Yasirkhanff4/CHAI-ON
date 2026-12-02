@@ -252,6 +252,49 @@ service cloud.firestore {
         && request.resource.data.orderStatus in ['OUT_FOR_DELIVERY', 'DELIVERED', 'DELIVERY_FAILED'];
     }
 
+    // --------------------------------------------------- push subscriptions
+    // Each admin may only read, create, update or delete their own browser
+    // subscription rows. The sender uses the Admin SDK, which bypasses rules.
+    match /adminPushSubscriptions/{subscriptionId} {
+      allow read: if isAdmin() && resource.data.uid == request.auth.uid;
+
+      allow create: if isAdmin()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.endpoint is string
+        && request.resource.data.endpoint.size() > 0
+        && request.resource.data.endpoint.size() <= 2048
+        && request.resource.data.keys is map
+        && request.resource.data.keys.p256dh is string
+        && request.resource.data.keys.p256dh.size() > 0
+        && request.resource.data.keys.p256dh.size() <= 512
+        && request.resource.data.keys.auth is string
+        && request.resource.data.keys.auth.size() > 0
+        && request.resource.data.keys.auth.size() <= 512
+        && request.resource.data.userAgent is string
+        && request.resource.data.userAgent.size() <= 512
+        && request.resource.data.createdAt == request.time;
+
+      allow update: if isAdmin()
+        && resource.data.uid == request.auth.uid
+        && request.resource.data.uid == request.auth.uid
+        && changedKeys().hasOnly(['endpoint', 'keys', 'userAgent', 'createdAt'])
+        && request.resource.data.endpoint is string
+        && request.resource.data.endpoint.size() > 0
+        && request.resource.data.endpoint.size() <= 2048
+        && request.resource.data.keys is map
+        && request.resource.data.keys.p256dh is string
+        && request.resource.data.keys.p256dh.size() > 0
+        && request.resource.data.keys.p256dh.size() <= 512
+        && request.resource.data.keys.auth is string
+        && request.resource.data.keys.auth.size() > 0
+        && request.resource.data.keys.auth.size() <= 512
+        && request.resource.data.userAgent is string
+        && request.resource.data.userAgent.size() <= 512
+        && request.resource.data.createdAt == request.time;
+
+      allow delete: if isAdmin() && resource.data.uid == request.auth.uid;
+    }
+
     // Deny everything not matched above.
     match /{document=**} {
       allow read, write: if false;

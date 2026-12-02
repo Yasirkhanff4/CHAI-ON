@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { AlertCircle, Search } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { AdminPushBanner } from '@/components/admin/AdminPushBanner'
 import { StatusBadge } from '@/components/orders/StatusBadge'
 import { Container } from '@/components/ui/Container'
 import { useAuth } from '@/context/authContext'
@@ -69,6 +70,7 @@ export function AdminOrdersPage() {
 
   return (
     <Container>
+      <AdminPushBanner />
       <div>
         <h1 className="font-display text-[30px] leading-tight text-brand-brown">Orders</h1>
         <p className="mt-1 text-[13px] text-brand-brown/65">

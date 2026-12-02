@@ -30,6 +30,7 @@ const PROJECT_ID = 'demo-chaion'
 const CUSTOMER_A = 'customer-a'
 const CUSTOMER_B = 'customer-b'
 const ADMIN = 'admin-uid'
+const SUPER_ADMIN = 'super-admin-uid'
 const DELIVERY = 'delivery-uid'
 
 const rules = readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8')
@@ -156,6 +157,13 @@ await testEnv.withSecurityRulesDisabled(async (context) => {
     assignedTo: 'another-delivery-uid',
     items: [],
   })
+  await setDoc(doc(db, 'adminPushSubscriptions', 'other-admin-subscription'), {
+    uid: 'other-admin-uid',
+    endpoint: 'https://push.example.com/other-admin',
+    keys: { p256dh: 'other-p256dh-key', auth: 'other-auth-key' },
+    userAgent: 'Other admin browser',
+    createdAt: Timestamp.now(),
+  })
 })
 
 const guest = testEnv.unauthenticatedContext().firestore()
@@ -170,6 +178,9 @@ const newAccount = testEnv
   .authenticatedContext('new-account', { email: 'new@example.com' })
   .firestore()
 const admin = testEnv.authenticatedContext(ADMIN, { role: 'ADMIN' }).firestore()
+const superAdmin = testEnv
+  .authenticatedContext(SUPER_ADMIN, { role: 'SUPER_ADMIN' })
+  .firestore()
 const delivery = testEnv.authenticatedContext(DELIVERY, { role: 'DELIVERY_STAFF' }).firestore()
 
 function orderPayload(orderNumber, customerId = CUSTOMER_A, overrides = {}) {
@@ -206,6 +217,17 @@ function orderPayload(orderNumber, customerId = CUSTOMER_A, overrides = {}) {
     statusHistory: [{ status: 'NEW', at: Timestamp.now(), by: 'customer' }],
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
+    ...overrides,
+  }
+}
+
+function pushSubscription(uid, overrides = {}) {
+  return {
+    uid,
+    endpoint: `https://push.example.com/${uid}`,
+    keys: { p256dh: 'test-p256dh-key', auth: 'test-auth-key' },
+    userAgent: 'Rules test browser',
+    createdAt: serverTimestamp(),
     ...overrides,
   }
 }
@@ -532,6 +554,79 @@ await check('delivery staff cannot change the total', () =>
 )
 await check('delivery staff cannot mark payment as paid', () =>
   assertFails(updateDoc(doc(delivery, 'orders', 'CO-260101-BBBB'), { paymentStatus: 'PAID' })),
+)
+
+console.log('\nAdmin push subscriptions')
+await check('admin can save their own push subscription', () =>
+  assertSucceeds(
+    setDoc(
+      doc(admin, 'adminPushSubscriptions', 'admin-subscription'),
+      pushSubscription(ADMIN),
+    ),
+  ),
+)
+await check('admin can read their own push subscription', () =>
+  assertSucceeds(getDoc(doc(admin, 'adminPushSubscriptions', 'admin-subscription'))),
+)
+await check('admin can update their own push subscription', () =>
+  assertSucceeds(
+    updateDoc(doc(admin, 'adminPushSubscriptions', 'admin-subscription'), {
+      userAgent: 'Updated rules test browser',
+      createdAt: serverTimestamp(),
+    }),
+  ),
+)
+await check('super admin can save their own push subscription', () =>
+  assertSucceeds(
+    setDoc(
+      doc(superAdmin, 'adminPushSubscriptions', 'super-admin-subscription'),
+      pushSubscription(SUPER_ADMIN),
+    ),
+  ),
+)
+await check("admin cannot read another admin's push subscription", () =>
+  assertFails(getDoc(doc(admin, 'adminPushSubscriptions', 'other-admin-subscription'))),
+)
+await check('admin cannot create a push subscription for another admin', () =>
+  assertFails(
+    setDoc(
+      doc(admin, 'adminPushSubscriptions', 'wrong-uid-subscription'),
+      pushSubscription(SUPER_ADMIN),
+    ),
+  ),
+)
+await check("admin cannot update another admin's push subscription", () =>
+  assertFails(
+    updateDoc(doc(admin, 'adminPushSubscriptions', 'other-admin-subscription'), {
+      userAgent: 'Hijacked',
+      createdAt: serverTimestamp(),
+    }),
+  ),
+)
+await check("admin cannot delete another admin's push subscription", () =>
+  assertFails(deleteDoc(doc(admin, 'adminPushSubscriptions', 'other-admin-subscription'))),
+)
+await check('customer cannot save a push subscription', () =>
+  assertFails(
+    setDoc(
+      doc(customerA, 'adminPushSubscriptions', 'customer-subscription'),
+      pushSubscription(CUSTOMER_A),
+    ),
+  ),
+)
+await check('delivery staff cannot save a push subscription', () =>
+  assertFails(
+    setDoc(
+      doc(delivery, 'adminPushSubscriptions', 'delivery-subscription'),
+      pushSubscription(DELIVERY),
+    ),
+  ),
+)
+await check('guest cannot read push subscriptions', () =>
+  assertFails(getDoc(doc(guest, 'adminPushSubscriptions', 'admin-subscription'))),
+)
+await check('admin can delete their own push subscription', () =>
+  assertSucceeds(deleteDoc(doc(admin, 'adminPushSubscriptions', 'admin-subscription'))),
 )
 
 console.log('\nRemoved internal collections')

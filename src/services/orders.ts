@@ -279,6 +279,7 @@ async function placeOrderInFirestore(
 
     rememberRequest(input.requestKey, orderNumber)
     rememberLastOrder(order)
+    requestOrderNotification(orderNumber)
     return order
   }
 
@@ -294,6 +295,32 @@ function isPermissionDenied(error: unknown): boolean {
     'code' in error &&
     (error as { code?: unknown }).code === 'permission-denied'
   )
+}
+
+/**
+ * Fire-and-forget admin push fan-out. The order is already saved, so this must
+ * never delay checkout or surface a failure to the customer.
+ */
+function requestOrderNotification(orderNumber: string): void {
+  void (async () => {
+    try {
+      const user = getFirebaseAuth().currentUser
+      if (!user) return
+
+      const token = await user.getIdToken()
+      await fetch('/api/notify-order', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ orderNumber }),
+        keepalive: true,
+      })
+    } catch {
+      // Notifications are best-effort; the order is already placed.
+    }
+  })()
 }
 
 function readStoredRequests(): Record<string, string> {
