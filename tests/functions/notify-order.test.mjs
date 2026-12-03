@@ -76,18 +76,70 @@ test('function module imports under plain Node', async () => {
   assert.equal(typeof module.evaluateOrderForPush, 'function')
 })
 
-test('the CommonJS firebase-admin/auth graph loads under plain Node', () => {
-  // Vercel's compiled function is CommonJS, and this is the require() chain
-  // that previously loaded jose's ESM-only build and crashed at import time.
-  const auth = nodeRequire('firebase-admin/auth')
+test('the loaded function graph has no auth, jwks-rsa or jose modules', () => {
+  // Vercel's compiled function is CommonJS. Loading it through require() here
+  // exercises the same module graph, then proves the auth SDK was never pulled
+  // in. firebase-admin/app is present, so a broken scan cannot pass silently.
+  nodeRequire('../../api/notify-order.ts')
 
-  assert.equal(typeof auth.getAuth, 'function')
+  const loadedPaths = [
+    ...Object.keys(nodeRequire.cache),
+    ...(Array.isArray(process.moduleLoadList) ? process.moduleLoadList : []),
+  ].map((entry) => entry.replaceAll('\\', '/'))
+
+  assert.ok(
+    loadedPaths.some((entry) => entry.includes('firebase-admin')),
+    'expected the function dependency graph to be loaded',
+  )
+
+  const forbidden = loadedPaths.filter((entry) =>
+    /jwks-rsa|\/jose\/|firebase-admin\/lib\/auth|firebase-admin\/auth/.test(entry),
+  )
+
+  assert.deepEqual(forbidden, [])
 })
 
-test('the CommonJS jwks-rsa -> jose graph loads under plain Node', () => {
-  const jwks = nodeRequire('jwks-rsa')
+test('a non-200 Google lookup is treated as an invalid token', async () => {
+  const { lookupFirebaseUid } = await import('../../api/notify-order.ts')
 
-  assert.equal(typeof jwks.JwksClient, 'function')
+  const originalFetch = globalThis.fetch
+  const calls = []
+
+  try {
+    globalThis.fetch = async (url, init) => {
+      calls.push({ url, init })
+      return new Response(JSON.stringify({ error: { message: 'INVALID_ID_TOKEN' } }), {
+        status: 400,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    }
+
+    assert.equal(await lookupFirebaseUid('web-api-key', 'bad-token'), null)
+    assert.equal(calls.length, 1)
+    assert.match(String(calls[0].url), /accounts:lookup\?key=web-api-key$/)
+    assert.equal(calls[0].init.method, 'POST')
+    assert.deepEqual(JSON.parse(calls[0].init.body), { idToken: 'bad-token' })
+  } finally {
+    globalThis.fetch = originalFetch
+  }
+})
+
+test('a successful Google lookup returns users[0].localId', async () => {
+  const { lookupFirebaseUid } = await import('../../api/notify-order.ts')
+
+  const originalFetch = globalThis.fetch
+
+  try {
+    globalThis.fetch = async () =>
+      new Response(JSON.stringify({ users: [{ localId: 'google-uid' }] }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })
+
+    assert.equal(await lookupFirebaseUid('web-api-key', 'good-token'), 'google-uid')
+  } finally {
+    globalThis.fetch = originalFetch
+  }
 })
 
 test('invalid token returns 200 with no action', async () => {
@@ -126,17 +178,18 @@ test('an order older than five minutes is skipped', async () => {
     '../../api/notify-order.ts'
   )
 
+  const now = Date.now()
   const staleOrder = freshOrder({
-    createdAt: { toMillis: () => Date.now() - 5 * 60 * 1000 - 1 },
+    createdAt: { toMillis: () => now - 5 * 60 * 1000 - 1 },
   })
 
-  assert.equal(evaluateOrderForPush(staleOrder, ORDER_NUMBER, UID, Date.now()), null)
+  assert.equal(evaluateOrderForPush(staleOrder, ORDER_NUMBER, UID, now), null)
 
   let sends = 0
   const handler = createNotifyOrderHandler(
     makeDependencies({
       claimOrder: async (orderNumber, uid) =>
-        evaluateOrderForPush(staleOrder, orderNumber, uid, Date.now()),
+        evaluateOrderForPush(staleOrder, orderNumber, uid, now),
       getSubscriptions: async () => [subscription('admin-1')],
       sendPush: async () => {
         sends += 1

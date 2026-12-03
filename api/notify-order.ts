@@ -1,7 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { cert, getApps, initializeApp } from 'firebase-admin/app'
 import type { App, ServiceAccount } from 'firebase-admin/app'
-import { getAuth } from 'firebase-admin/auth'
 import { FieldValue, getFirestore } from 'firebase-admin/firestore'
 import { sendNotification, setVapidDetails } from 'web-push'
 
@@ -18,6 +17,8 @@ import { sendNotification, setVapidDetails } from 'web-push'
 const MAX_BODY_BYTES = 1024
 const MAX_ORDER_AGE_MS = 5 * 60 * 1000
 const CLOCK_SKEW_MS = 60 * 1000
+const TOKEN_LOOKUP_TIMEOUT_MS = 5000
+const FIREBASE_LOOKUP_URL = 'https://identitytoolkit.googleapis.com/v1/accounts:lookup'
 const ORDER_NUMBER_PATTERN = /^CO-[0-9]{6}-[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{4}$/
 
 /** Explicitly use the Vercel Node.js runtime (the default, stated for clarity). */
@@ -187,9 +188,13 @@ function createFirebaseDependencies(): NotifyOrderDependencies {
     prepare() {
       getAdminApp()
       configureWebPush()
+      getFirebaseApiKey()
     },
-    verifyToken(token) {
-      return getAuth(getAdminApp()).verifyIdToken(token)
+    async verifyToken(token) {
+      const uid = await lookupFirebaseUid(getFirebaseApiKey(), token)
+
+      if (!uid) throw new Error('Invalid ID token.')
+      return { uid }
     },
     claimOrder(orderNumber, uid) {
       return claimOrder(getAdminApp(), orderNumber, uid)
@@ -279,6 +284,52 @@ function parseServiceAccount(raw: string): Required<ServiceAccount> {
   }
 
   return { projectId, clientEmail, privateKey }
+}
+
+function getFirebaseApiKey(): string {
+  const apiKey = process.env.VITE_FIREBASE_API_KEY || process.env.FIREBASE_API_KEY
+  if (!apiKey) throw new Error('Missing Firebase web API key.')
+  return apiKey
+}
+
+/**
+ * Verifies an ID token with Google's Identity Toolkit REST API.
+ *
+ * The Admin SDK's auth module is deliberately not imported: it loads jwks-rsa,
+ * which require()s ESM-only jose, and Vercel's CommonJS function wrapper cannot
+ * load that graph. A non-200 response or a missing localId is an invalid token.
+ */
+export async function lookupFirebaseUid(
+  apiKey: string,
+  idToken: string,
+): Promise<string | null> {
+  const controller = new AbortController()
+  const timeout = setTimeout(() => controller.abort(), TOKEN_LOOKUP_TIMEOUT_MS)
+
+  try {
+    const response = await fetch(
+      `${FIREBASE_LOOKUP_URL}?key=${encodeURIComponent(apiKey)}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ idToken }),
+        signal: controller.signal,
+      },
+    )
+
+    if (response.status !== 200) return null
+
+    const payload = (await response.json()) as {
+      users?: Array<{ localId?: unknown }>
+    }
+    const localId = payload.users?.[0]?.localId
+
+    return typeof localId === 'string' && localId ? localId : null
+  } catch {
+    return null
+  } finally {
+    clearTimeout(timeout)
+  }
 }
 
 function configureWebPush(): void {
