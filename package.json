@@ -14,7 +14,7 @@
     "functions:build": "npm --prefix functions run build",
     "brand:images": "node scripts/optimize-brand-images.mjs",
     "admin:icons": "node scripts/generate-admin-icons.mjs",
-    "test:pwa": "node --test tests/pwa/installPrompt.test.mjs"
+    "test:pwa": "node --test tests/pwa"
   },
   "dependencies": {
     "@fontsource/barlow-condensed": "^5.3.0",

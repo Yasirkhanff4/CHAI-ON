@@ -1,7 +1,11 @@
 import { useEffect } from 'react'
+import {
+  ADMIN_SERVICE_WORKER_SCOPE,
+  ADMIN_SERVICE_WORKER_URL,
+  ensureAdminServiceWorker,
+} from '@/lib/pwa/adminServiceWorker'
 
 const MANIFEST_HREF = '/admin/manifest.webmanifest'
-const SERVICE_WORKER_URL = '/admin/sw.js'
 
 /**
  * Adds the admin-only manifest and registers the pass-through admin service
@@ -20,10 +24,11 @@ export function AdminPwaSetup() {
   }, [])
 
   useEffect(() => {
-    if (!('serviceWorker' in navigator)) return
-
-    void navigator.serviceWorker.register(SERVICE_WORKER_URL, { scope: '/admin/' }).catch(() => {
-      // The admin stays fully usable if service worker registration fails.
+    void ensureAdminServiceWorker().catch((error) => {
+      console.error(
+        `[admin-pwa] Could not register the admin service worker at ${ADMIN_SERVICE_WORKER_URL} (scope ${ADMIN_SERVICE_WORKER_SCOPE}).`,
+        error,
+      )
     })
   }, [])
 
