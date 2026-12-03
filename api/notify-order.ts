@@ -25,16 +25,60 @@ export const config = { runtime: 'nodejs' }
 
 type ApiRequest = IncomingMessage & { body?: unknown }
 
-type PushOrder = {
+export type PushOrder = {
   orderNumber: string
   total: number
   itemCount: number
 }
 
+export type PushSubscriptionRecord = {
+  id: string
+  endpoint: string
+  keys: {
+    p256dh: string
+    auth: string
+  }
+}
+
+/**
+ * Small seam used by the tests. Production code supplies Firebase and
+ * web-push; tests supply in-memory equivalents without touching credentials.
+ */
+export type NotifyOrderDependencies = {
+  prepare: () => void
+  verifyToken: (token: string) => Promise<{ uid: string }>
+  claimOrder: (orderNumber: string, uid: string) => Promise<PushOrder | null>
+  getSubscriptions: () => Promise<PushSubscriptionRecord[]>
+  sendPush: (subscription: PushSubscriptionRecord, message: string) => Promise<void>
+  deleteSubscription: (subscription: PushSubscriptionRecord) => Promise<void>
+}
+
 let adminApp: App | null = null
 let vapidReady = false
 
-export default async function handler(req: ApiRequest, res: ServerResponse): Promise<void> {
+/**
+ * Returns a handler that turns every unexpected failure into a JSON 500.
+ * Only the error message is logged; credentials, tokens and request bodies
+ * never reach the log.
+ */
+export function createNotifyOrderHandler(dependencies: NotifyOrderDependencies) {
+  return async function notifyOrderHandler(req: ApiRequest, res: ServerResponse): Promise<void> {
+    try {
+      await processNotifyOrder(req, res, dependencies)
+    } catch (error) {
+      console.error('[notify-order]', errorMessage(error))
+      respondError(res)
+    }
+  }
+}
+
+export default createNotifyOrderHandler(createFirebaseDependencies())
+
+async function processNotifyOrder(
+  req: ApiRequest,
+  res: ServerResponse,
+  dependencies: NotifyOrderDependencies,
+): Promise<void> {
   if (req.method !== 'POST') {
     respond(res, 405)
     return
@@ -82,31 +126,24 @@ export default async function handler(req: ApiRequest, res: ServerResponse): Pro
     return
   }
 
+  let uid: string
+  dependencies.prepare()
   try {
-    const app = getAdminApp()
-    configureWebPush()
-
-    let uid: string
-    try {
-      const decoded = await getAuth(app).verifyIdToken(token)
-      uid = decoded.uid
-    } catch {
-      respond(res, 200)
-      return
-    }
-
-    const order = await claimOrder(app, orderNumber, uid)
-    if (!order) {
-      respond(res, 200)
-      return
-    }
-
-    await sendToAdmins(app, order)
-    respond(res, 200)
+    const decoded = await dependencies.verifyToken(token)
+    uid = decoded.uid
   } catch {
-    // Never include tokens, credentials or order details in the response.
-    respond(res, 500)
+    respond(res, 200)
+    return
   }
+
+  const order = await dependencies.claimOrder(orderNumber, uid)
+  if (!order) {
+    respond(res, 200)
+    return
+  }
+
+  await sendToAdmins(order, dependencies)
+  respond(res, 200)
 }
 
 async function readBody(req: ApiRequest): Promise<string | null> {
@@ -145,6 +182,58 @@ function bearerToken(req: ApiRequest): string | null {
   return match ? match[1].trim() : null
 }
 
+function createFirebaseDependencies(): NotifyOrderDependencies {
+  return {
+    prepare() {
+      getAdminApp()
+      configureWebPush()
+    },
+    verifyToken(token) {
+      return getAuth(getAdminApp()).verifyIdToken(token)
+    },
+    claimOrder(orderNumber, uid) {
+      return claimOrder(getAdminApp(), orderNumber, uid)
+    },
+    async getSubscriptions() {
+      const snapshot = await getFirestore(getAdminApp())
+        .collection('adminPushSubscriptions')
+        .get()
+
+      const subscriptions: PushSubscriptionRecord[] = []
+
+      for (const entry of snapshot.docs) {
+        const data = entry.data()
+        const endpoint = data.endpoint
+        const p256dh = data.keys?.p256dh
+        const auth = data.keys?.auth
+
+        if (
+          typeof endpoint === 'string' &&
+          typeof p256dh === 'string' &&
+          typeof auth === 'string'
+        ) {
+          subscriptions.push({ id: entry.id, endpoint, keys: { p256dh, auth } })
+        }
+      }
+
+      return subscriptions
+    },
+    async sendPush(subscription, message) {
+      await sendNotification(
+        { endpoint: subscription.endpoint, keys: subscription.keys },
+        message,
+        { TTL: 300 },
+      )
+    },
+    async deleteSubscription(subscription) {
+      await getFirestore(getAdminApp())
+        .collection('adminPushSubscriptions')
+        .doc(subscription.id)
+        .delete()
+    },
+  }
+}
+
 function getAdminApp(): App {
   if (adminApp) return adminApp
   if (getApps().length > 0) {
@@ -164,7 +253,16 @@ function getAdminApp(): App {
 }
 
 function parseServiceAccount(raw: string): Required<ServiceAccount> {
-  const parsed = JSON.parse(raw) as Record<string, unknown>
+  let parsed: Record<string, unknown>
+
+  try {
+    parsed = JSON.parse(raw) as Record<string, unknown>
+  } catch {
+    // Do not let JSON.parse include a fragment of the service account in the
+    // logged error message.
+    throw new Error('Invalid Firebase Admin configuration.')
+  }
+
   const projectId = parsed.project_id ?? parsed.projectId
   const clientEmail = parsed.client_email ?? parsed.clientEmail
   const privateKey = parsed.private_key ?? parsed.privateKey
@@ -204,34 +302,49 @@ async function claimOrder(app: App, orderNumber: string, uid: string): Promise<P
 
   return db.runTransaction(async (transaction) => {
     const snapshot = await transaction.get(orderRef)
-    if (!snapshot.exists) return null
-
-    const data = snapshot.data() ?? {}
-    if (data.customerId !== uid) return null
-    if (data.pushSentAt != null) return null
-
-    const createdMs = timestampToMillis(data.createdAt)
-    if (createdMs === null) return null
-
-    const age = Date.now() - createdMs
-    if (age > MAX_ORDER_AGE_MS || age < -CLOCK_SKEW_MS) return null
+    const order = evaluateOrderForPush(snapshot.data(), orderNumber, uid, Date.now())
+    if (!order) return null
 
     transaction.update(orderRef, { pushSentAt: FieldValue.serverTimestamp() })
-
-    const total = Number(data.total)
-    const itemCount = Number(data.itemCount)
-
-    return {
-      orderNumber: typeof data.orderNumber === 'string' ? data.orderNumber : orderNumber,
-      total: Number.isFinite(total) ? total : 0,
-      itemCount: Number.isFinite(itemCount) ? itemCount : 0,
-    }
+    return order
   })
 }
 
-async function sendToAdmins(app: App, order: PushOrder): Promise<void> {
-  const db = getFirestore(app)
-  const snapshot = await db.collection('adminPushSubscriptions').get()
+/**
+ * Pure eligibility rule shared by the Firestore transaction and tests.
+ * Stale, foreign, already-pushed and malformed orders are ignored.
+ */
+export function evaluateOrderForPush(
+  data: Record<string, unknown> | undefined,
+  orderNumber: string,
+  uid: string,
+  now: number,
+): PushOrder | null {
+  if (!data) return null
+  if (data.customerId !== uid) return null
+  if (data.pushSentAt != null) return null
+
+  const createdMs = timestampToMillis(data.createdAt)
+  if (createdMs === null) return null
+
+  const age = now - createdMs
+  if (age > MAX_ORDER_AGE_MS || age < -CLOCK_SKEW_MS) return null
+
+  const total = Number(data.total)
+  const itemCount = Number(data.itemCount)
+
+  return {
+    orderNumber: typeof data.orderNumber === 'string' ? data.orderNumber : orderNumber,
+    total: Number.isFinite(total) ? total : 0,
+    itemCount: Number.isFinite(itemCount) ? itemCount : 0,
+  }
+}
+
+async function sendToAdmins(
+  order: PushOrder,
+  dependencies: NotifyOrderDependencies,
+): Promise<void> {
+  const subscriptions = await dependencies.getSubscriptions()
 
   const message = JSON.stringify({
     title: 'New order',
@@ -240,22 +353,13 @@ async function sendToAdmins(app: App, order: PushOrder): Promise<void> {
   })
 
   await Promise.all(
-    snapshot.docs.map(async (entry) => {
-      const data = entry.data()
-      const endpoint = data.endpoint
-      const p256dh = data.keys?.p256dh
-      const auth = data.keys?.auth
-
-      if (typeof endpoint !== 'string' || typeof p256dh !== 'string' || typeof auth !== 'string') {
-        return
-      }
-
+    subscriptions.map(async (subscription) => {
       try {
-        await sendNotification({ endpoint, keys: { p256dh, auth } }, message, { TTL: 300 })
+        await dependencies.sendPush(subscription, message)
       } catch (error) {
         const statusCode = (error as { statusCode?: unknown }).statusCode
         if (statusCode === 404 || statusCode === 410) {
-          await entry.ref.delete().catch(() => undefined)
+          await dependencies.deleteSubscription(subscription).catch(() => undefined)
         }
       }
     }),
@@ -277,9 +381,29 @@ function timestampToMillis(value: unknown): number | null {
   return null
 }
 
+function errorMessage(error: unknown): string {
+  if (error instanceof Error && error.message) return error.message
+  return 'Unknown error'
+}
+
 function respond(res: ServerResponse, statusCode: number): void {
+  sendJson(res, statusCode, {})
+}
+
+function respondError(res: ServerResponse): void {
+  if (res.headersSent || res.writableEnded) {
+    if (!res.writableEnded) res.end()
+    return
+  }
+
+  sendJson(res, 500, { error: 'notify_failed' })
+}
+
+function sendJson(res: ServerResponse, statusCode: number, body: unknown): void {
+  if (res.writableEnded) return
+
   res.statusCode = statusCode
   res.setHeader('Content-Type', 'application/json; charset=utf-8')
   res.setHeader('Cache-Control', 'no-store')
-  res.end('{}')
+  res.end(JSON.stringify(body))
 }
