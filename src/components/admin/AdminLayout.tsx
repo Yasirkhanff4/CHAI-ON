@@ -62,7 +62,7 @@ export function AdminLayout() {
       <div className="min-h-screen bg-cream">
         <AdminPwaSetup />
         <header className="border-b border-brand-brown/10 bg-brand-maroon text-cream">
-          <Container className="flex h-16 items-center justify-between gap-4">
+          <Container className="flex h-16 items-center justify-between gap-1 sm:gap-4">
             <div className="flex items-center gap-4">
               <Logo onDark size="sm" external />
               <span className="hidden rounded-full bg-off-white/10 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-cream/80 sm:inline">
@@ -70,7 +70,7 @@ export function AdminLayout() {
               </span>
             </div>
 
-            <div className="flex items-center gap-2 sm:gap-3">
+            <div className="flex items-center gap-1 sm:gap-3">
               {isAdmin && <NewOrderAlerts />}
               {isAdmin && <AdminPushStatus />}
               <span className="hidden text-right text-[11px] leading-tight text-cream/70 sm:block">
@@ -82,6 +82,7 @@ export function AdminLayout() {
               </span>
               <a
                 href="/"
+                aria-label="View site"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex h-9 items-center gap-1.5 rounded-full border border-off-white/20 px-3 text-[12px] font-medium text-cream transition hover:bg-off-white/10"
@@ -91,6 +92,7 @@ export function AdminLayout() {
               </a>
               <button
                 type="button"
+                aria-label="Sign out"
                 onClick={handleLogout}
                 className="inline-flex h-9 items-center gap-1.5 rounded-full border border-off-white/20 px-3 text-[12px] font-medium text-cream transition hover:bg-off-white/10"
               >

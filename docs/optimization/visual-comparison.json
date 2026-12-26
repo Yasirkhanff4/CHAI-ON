@@ -1,0 +1,380 @@
+[
+  {
+    "file": "1440-admin-dashboard.png",
+    "before": 900,
+    "after": 900,
+    "percentChanged": "0.00"
+  },
+  {
+    "file": "1440-admin-delivery.png",
+    "before": 900,
+    "after": 900,
+    "percentChanged": "0.00"
+  },
+  {
+    "file": "1440-admin-login.png",
+    "before": 900,
+    "after": 900,
+    "percentChanged": "0.00"
+  },
+  {
+    "file": "1440-admin-orders.png",
+    "before": 900,
+    "after": 900,
+    "percentChanged": "0.00"
+  },
+  {
+    "file": "1440-admin-products.png",
+    "before": 1364,
+    "after": 1364,
+    "percentChanged": "0.00"
+  },
+  {
+    "file": "1440-admin-settings.png",
+    "before": 923,
+    "after": 923,
+    "percentChanged": "0.00"
+  },
+  {
+    "file": "1440-cart.png",
+    "before": 1341,
+    "after": 1341,
+    "percentChanged": "0.00"
+  },
+  {
+    "file": "1440-checkout.png",
+    "before": 1542,
+    "after": 1542,
+    "percentChanged": "0.00"
+  },
+  {
+    "file": "1440-contact.png",
+    "before": 1457,
+    "after": 1457,
+    "percentChanged": "0.00"
+  },
+  {
+    "file": "1440-custom.png",
+    "before": 2507,
+    "after": 2507,
+    "percentChanged": "0.00"
+  },
+  {
+    "file": "1440-forgot-password.png",
+    "before": 939,
+    "after": 939,
+    "percentChanged": "0.00"
+  },
+  {
+    "file": "1440-home.png",
+    "before": 4630,
+    "after": 4630,
+    "percentChanged": "0.00"
+  },
+  {
+    "file": "1440-menu.png",
+    "before": 2507,
+    "after": 2507,
+    "percentChanged": "0.00"
+  },
+  {
+    "file": "1440-missing.png",
+    "before": 1033,
+    "after": 1033,
+    "percentChanged": "0.00"
+  },
+  {
+    "file": "1440-track.png",
+    "before": 1050,
+    "after": 1050,
+    "percentChanged": "0.00"
+  },
+  {
+    "file": "360-admin-dashboard.png",
+    "before": 1084,
+    "after": 1084,
+    "percentChanged": "0.00"
+  },
+  {
+    "file": "360-admin-delivery.png",
+    "before": 844,
+    "after": 844,
+    "percentChanged": "0.00"
+  },
+  {
+    "file": "360-admin-login.png",
+    "before": 844,
+    "after": 844,
+    "percentChanged": "0.00"
+  },
+  {
+    "file": "360-admin-orders.png",
+    "before": 844,
+    "after": 844,
+    "percentChanged": "0.00"
+  },
+  {
+    "file": "360-admin-products.png",
+    "before": 2182,
+    "after": 2182,
+    "percentChanged": "0.00"
+  },
+  {
+    "file": "360-admin-settings.png",
+    "before": 1180,
+    "after": 1180,
+    "percentChanged": "0.00"
+  },
+  {
+    "file": "360-cart.png",
+    "before": 1934,
+    "after": 1934,
+    "percentChanged": "0.00"
+  },
+  {
+    "file": "360-checkout.png",
+    "before": 2812,
+    "after": 2812,
+    "percentChanged": "0.00"
+  },
+  {
+    "file": "360-contact.png",
+    "before": 2697,
+    "after": 2697,
+    "percentChanged": "0.00"
+  },
+  {
+    "file": "360-custom.png",
+    "before": 3801,
+    "after": 3801,
+    "percentChanged": "0.00"
+  },
+  {
+    "file": "360-drawer.png",
+    "before": 844,
+    "after": 844,
+    "percentChanged": "0.00"
+  },
+  {
+    "file": "360-forgot-password.png",
+    "before": 1331,
+    "after": 1331,
+    "percentChanged": "0.00"
+  },
+  {
+    "file": "360-home.png",
+    "before": 7668,
+    "after": 7668,
+    "percentChanged": "0.00"
+  },
+  {
+    "file": "360-menu.png",
+    "before": 3801,
+    "after": 3801,
+    "percentChanged": "0.00"
+  },
+  {
+    "file": "360-missing.png",
+    "before": 1448,
+    "after": 1448,
+    "percentChanged": "0.00"
+  },
+  {
+    "file": "360-track.png",
+    "before": 1426,
+    "after": 1426,
+    "percentChanged": "0.00"
+  },
+  {
+    "file": "390-admin-dashboard.png",
+    "before": 1084,
+    "after": 1084,
+    "percentChanged": "0.00"
+  },
+  {
+    "file": "390-admin-delivery.png",
+    "before": 844,
+    "after": 844,
+    "percentChanged": "0.00"
+  },
+  {
+    "file": "390-admin-login.png",
+    "before": 844,
+    "after": 844,
+    "percentChanged": "0.00"
+  },
+  {
+    "file": "390-admin-orders.png",
+    "before": 844,
+    "after": 844,
+    "percentChanged": "0.00"
+  },
+  {
+    "file": "390-admin-products.png",
+    "before": 2155,
+    "after": 2155,
+    "percentChanged": "0.00"
+  },
+  {
+    "file": "390-admin-settings.png",
+    "before": 1160,
+    "after": 1160,
+    "percentChanged": "0.00"
+  },
+  {
+    "file": "390-cart.png",
+    "before": 1934,
+    "after": 1934,
+    "percentChanged": "0.00"
+  },
+  {
+    "file": "390-checkout.png",
+    "before": 2753,
+    "after": 2753,
+    "percentChanged": "0.00"
+  },
+  {
+    "file": "390-contact.png",
+    "before": 2652,
+    "after": 2652,
+    "percentChanged": "0.00"
+  },
+  {
+    "file": "390-custom.png",
+    "before": 3818,
+    "after": 3818,
+    "percentChanged": "0.00"
+  },
+  {
+    "file": "390-drawer.png",
+    "before": 844,
+    "after": 844,
+    "percentChanged": "0.00"
+  },
+  {
+    "file": "390-forgot-password.png",
+    "before": 1331,
+    "after": 1331,
+    "percentChanged": "0.00"
+  },
+  {
+    "file": "390-home.png",
+    "before": 7625,
+    "after": 7625,
+    "percentChanged": "0.00"
+  },
+  {
+    "file": "390-menu.png",
+    "before": 3818,
+    "after": 3818,
+    "percentChanged": "0.00"
+  },
+  {
+    "file": "390-missing.png",
+    "before": 1416,
+    "after": 1416,
+    "percentChanged": "0.00"
+  },
+  {
+    "file": "390-track.png",
+    "before": 1426,
+    "after": 1426,
+    "percentChanged": "0.00"
+  },
+  {
+    "file": "768-admin-dashboard.png",
+    "before": 900,
+    "after": 900,
+    "percentChanged": "0.00"
+  },
+  {
+    "file": "768-admin-delivery.png",
+    "before": 900,
+    "after": 900,
+    "percentChanged": "0.00"
+  },
+  {
+    "file": "768-admin-login.png",
+    "before": 900,
+    "after": 900,
+    "percentChanged": "0.00"
+  },
+  {
+    "file": "768-admin-orders.png",
+    "before": 900,
+    "after": 900,
+    "percentChanged": "0.00"
+  },
+  {
+    "file": "768-admin-products.png",
+    "before": 1420,
+    "after": 1420,
+    "percentChanged": "0.00"
+  },
+  {
+    "file": "768-admin-settings.png",
+    "before": 923,
+    "after": 923,
+    "percentChanged": "0.00"
+  },
+  {
+    "file": "768-cart.png",
+    "before": 1702,
+    "after": 1702,
+    "percentChanged": "0.00"
+  },
+  {
+    "file": "768-checkout.png",
+    "before": 2367,
+    "after": 2367,
+    "percentChanged": "0.00"
+  },
+  {
+    "file": "768-contact.png",
+    "before": 1934,
+    "after": 1934,
+    "percentChanged": "0.00"
+  },
+  {
+    "file": "768-custom.png",
+    "before": 2372,
+    "after": 2372,
+    "percentChanged": "0.00"
+  },
+  {
+    "file": "768-drawer.png",
+    "before": 900,
+    "after": 900,
+    "percentChanged": "0.00"
+  },
+  {
+    "file": "768-forgot-password.png",
+    "before": 1083,
+    "after": 1083,
+    "percentChanged": "0.00"
+  },
+  {
+    "file": "768-home.png",
+    "before": 6530,
+    "after": 6530,
+    "percentChanged": "0.00"
+  },
+  {
+    "file": "768-menu.png",
+    "before": 2372,
+    "after": 2372,
+    "percentChanged": "0.00"
+  },
+  {
+    "file": "768-missing.png",
+    "before": 1177,
+    "after": 1177,
+    "percentChanged": "0.00"
+  },
+  {
+    "file": "768-track.png",
+    "before": 1194,
+    "after": 1194,
+    "percentChanged": "0.00"
+  }
+]

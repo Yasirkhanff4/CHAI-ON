@@ -25,7 +25,7 @@ export function CheckoutSummary({ formId, submitting, disabled = false }: Checko
     <div className="overflow-hidden rounded-card bg-off-white shadow-card">
       <div className="border-b border-brand-brown/10 px-5 py-4">
         <h2 className="text-[20px] font-semibold leading-tight text-brand-brown">Order summary</h2>
-        <p className="mt-0.5 text-[12px] text-brand-brown/45">
+        <p className="mt-0.5 text-[12px] text-brand-brown/80">
           {totals.itemCount} {totals.itemCount === 1 ? 'item' : 'items'} · {items.length}{' '}
           {items.length === 1 ? 'line' : 'lines'}
         </p>
@@ -39,10 +39,10 @@ export function CheckoutSummary({ formId, submitting, disabled = false }: Checko
               <div className="min-w-0">
                 <p className="text-[14px] font-semibold text-brand-brown">
                   {item.name}
-                  <span className="ml-1.5 font-normal text-brand-brown/45">× {item.quantity}</span>
+                  <span className="ml-1.5 font-normal text-brand-brown/80">× {item.quantity}</span>
                 </p>
                 {customizable && (
-                  <p className="mt-0.5 text-[12px] text-brand-brown/55">
+                  <p className="mt-0.5 text-[12px] text-brand-brown/80">
                     {sugarLabel(item.sugar)} · {strengthLabel(item.strength)}
                   </p>
                 )}
@@ -61,19 +61,19 @@ export function CheckoutSummary({ formId, submitting, disabled = false }: Checko
       <div className="px-5 pt-3">
         <dl className="space-y-2.5 text-[13.5px]">
           <div className="flex items-center justify-between gap-4">
-            <dt className="text-brand-brown/60">Subtotal</dt>
+            <dt className="text-brand-brown/80">Subtotal</dt>
             <dd className="font-semibold tabular-nums text-brand-brown">
               {formatPKR(totals.subtotal)}
             </dd>
           </div>
           <div className="flex items-center justify-between gap-4">
-            <dt className="text-brand-brown/60">Delivery</dt>
+            <dt className="text-brand-brown/80">Delivery</dt>
             <dd className="font-semibold tabular-nums text-brand-brown">
               {totals.deliveryCharge === 0 ? 'Free' : formatPKR(totals.deliveryCharge)}
             </dd>
           </div>
           <div className="flex items-center justify-between gap-4">
-            <dt className="text-brand-brown/60">Payment</dt>
+            <dt className="text-brand-brown/80">Payment</dt>
             <dd className="flex items-center gap-1.5 font-medium text-brand-brown">
               <Banknote className="h-3.5 w-3.5 text-brand-red/80" aria-hidden="true" />
               Cash on delivery
@@ -113,11 +113,11 @@ export function CheckoutSummary({ formId, submitting, disabled = false }: Checko
           )}
         </button>
 
-        <p className="mt-2.5 text-center text-[11.5px] leading-relaxed text-brand-brown/45">
+        <p className="mt-2.5 text-center text-[11.5px] leading-relaxed text-brand-brown/80">
           Pay {formatPKR(totals.total)} in cash when your order arrives.
         </p>
 
-        <div className="mt-4 space-y-2 border-t border-brand-brown/10 pt-4 text-[11.5px] leading-relaxed text-brand-brown/55">
+        <div className="mt-4 space-y-2 border-t border-brand-brown/10 pt-4 text-[11.5px] leading-relaxed text-brand-brown/80">
           <p className="flex items-start gap-2">
             <Truck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-red/80" aria-hidden="true" />
             Delivered across {business.deliveryArea}.
@@ -134,7 +134,7 @@ export function CheckoutSummary({ formId, submitting, disabled = false }: Checko
 
         <Link
           to="/cart"
-          className="mt-2 inline-flex min-h-10 w-full items-center justify-center rounded-xl px-3 text-[12.5px] font-medium text-brand-brown/50 transition-colors hover:bg-cream hover:text-brand-brown"
+          className="mt-2 inline-flex min-h-10 w-full items-center justify-center rounded-xl px-3 text-[12.5px] font-medium text-brand-brown/80 transition-colors hover:bg-cream hover:text-brand-brown"
         >
           Back to cart
         </Link>

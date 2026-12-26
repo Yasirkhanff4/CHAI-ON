@@ -6,6 +6,7 @@ import { buttonClasses } from '@/lib/buttonStyles'
 import { Container } from '@/components/ui/Container'
 import { PageIntro } from '@/components/ui/PageIntro'
 import { business } from '@/data/site'
+import { buildWhatsAppGreetingUrl } from '@/lib/whatsapp'
 import { useDocumentTitle } from '@/lib/useDocumentTitle'
 
 const teamPoints = [
@@ -57,7 +58,7 @@ export function ContactPage() {
               </Link>
             </div>
             <a
-              href={business.whatsappUrl}
+              href={buildWhatsAppGreetingUrl()}
               target="_blank"
               rel="noopener noreferrer"
               className="mt-4 inline-flex min-h-11 items-center gap-2 text-[13px] font-semibold text-brand-red underline-offset-4 transition-colors hover:text-brand-maroon hover:underline"

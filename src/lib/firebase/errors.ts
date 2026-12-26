@@ -1,4 +1,4 @@
-import { BackendUnavailableError } from '@/lib/firebase/config'
+import { BackendUnavailableError } from '@/lib/firebase/environment'
 import { OrderError } from '@/lib/orders/errors'
 
 const AUTH_MESSAGES: Record<string, string> = {

@@ -58,7 +58,13 @@ export function subscribeProducts(
 
   return onSnapshot(
     publicQuery,
+    { includeMetadataChanges: true },
     (snapshot) => {
+      if (snapshot.metadata.fromCache) {
+        if (!navigator.onLine) onError(new Error('Offline'))
+        return
+      }
+      if (snapshot.metadata.hasPendingWrites) return
       const products = snapshot.docs.map((entry) =>
         mapProduct(entry.id, entry.data() as Record<string, unknown>),
       )

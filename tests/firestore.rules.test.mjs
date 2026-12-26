@@ -33,11 +33,20 @@ const ADMIN = 'admin-uid'
 const SUPER_ADMIN = 'super-admin-uid'
 const DELIVERY = 'delivery-uid'
 
-const rules = readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8')
+const deployedSource = readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8')
+// Exercise the proposed callable-only policy in memory. The checked-in Spark
+// rules remain the default until both backend and frontend are rolled out.
+const trusted = process.env.TEST_TRUSTED_CHECKOUT === 'true'
+const rules = trusted
+  ? deployedSource.replace('allow create: if isSignedIn() && isNewOrder(orderNumber);', 'allow create: if false;')
+  : deployedSource
+if (trusted && rules === deployedSource) throw new Error('Recheck the cutover against current rules')
+const assertCreation = trusted ? assertFails : assertSucceeds
+const port = Number(process.env.FIRESTORE_EMULATOR_HOST?.split(':').pop() || 8080)
 
 const testEnv = await initializeTestEnvironment({
   projectId: PROJECT_ID,
-  firestore: { rules, host: '127.0.0.1', port: 8080 },
+  firestore: { rules, host: '127.0.0.1', port },
 })
 
 let passed = 0
@@ -341,8 +350,8 @@ await check('admin can read any profile', () =>
 )
 
 console.log('\nOrder creation')
-await check('customer can create their own order', () =>
-  assertSucceeds(setDoc(doc(customerA, 'orders', 'CO-260101-DDDD'), orderPayload('CO-260101-DDDD'))),
+await check(trusted ? 'direct customer creation blocked' : 'customer can create their own order', () =>
+  assertCreation(setDoc(doc(customerA, 'orders', 'CO-260101-DDDD'), orderPayload('CO-260101-DDDD'))),
 )
 await check('customer cannot overwrite an existing order', () =>
   assertFails(setDoc(doc(customerA, 'orders', 'CO-260101-DDDD'), orderPayload('CO-260101-DDDD'))),
@@ -352,8 +361,8 @@ await check('guest cannot create an order', () =>
     setDoc(doc(guest, 'orders', 'CO-260101-EEEE'), orderPayload('CO-260101-EEEE', 'someone-else')),
   ),
 )
-await check('anonymous guest session can create their own order', () =>
-  assertSucceeds(
+await check(trusted ? 'direct guest creation blocked' : 'anonymous guest session can create their own order', () =>
+  assertCreation(
     setDoc(doc(anonymous, 'orders', 'CO-260101-JJJJ'), orderPayload('CO-260101-JJJJ', 'anonymous-uid')),
   ),
 )
@@ -456,6 +465,9 @@ await check('guest cannot list all orders', () =>
 )
 await check('guest cannot read a single order', () =>
   assertFails(getDoc(doc(guest, 'orders', 'CO-260101-AAAA'))),
+)
+await check('second customer cannot read first customer order', () =>
+  assertFails(getDoc(doc(customerB, 'orders', 'CO-260101-AAAA'))),
 )
 await check('customer can read their own order', () =>
   assertSucceeds(getDoc(doc(customerA, 'orders', 'CO-260101-AAAA'))),

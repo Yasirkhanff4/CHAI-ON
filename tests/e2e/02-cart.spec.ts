@@ -139,8 +139,6 @@ test('cart: WhatsApp asks for delivery details before opening a plain text order
   const trigger = summary(page).getByRole('button', { name: /Order on WhatsApp/i })
   await expect(trigger).toBeVisible()
   await expect(trigger).toHaveAttribute('aria-haspopup', 'dialog')
-  await trigger.click()
-
   const dialog = await openDeliveryDialog(page)
   await expect(page).toHaveURL(/\/cart$/)
   expect(await whatsappLinks(page), 'the cart button must not open WhatsApp on its own').toEqual(

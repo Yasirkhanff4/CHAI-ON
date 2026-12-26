@@ -28,8 +28,8 @@ export function PopularTeas() {
         <div className="flex flex-wrap items-end justify-between gap-5">
           <SectionHeading
             eyebrow="From the menu"
-            title="Something for every break."
-            description="Chai, coffee, nuggets and cake rusk. Pick what your desk needs."
+            title="What’s brewing?"
+            description="Start with a cup or order for the whole office."
           />
           <Link
             to="/menu"
@@ -49,7 +49,7 @@ export function PopularTeas() {
             <Link
               to="/menu"
               className={[
-                'group relative flex min-h-[280px] flex-col justify-between overflow-hidden rounded-card bg-off-white p-6 shadow-card transition duration-300 ease-smooth hover:-translate-y-1 hover:shadow-lift',
+                'group relative flex min-h-[280px] flex-col justify-between overflow-hidden rounded-card bg-off-white p-6 shadow-card transition duration-150 ease-smooth hover:-translate-y-1 hover:shadow-lift',
                 promoSpan[remaining] ?? '',
               ].join(' ')}
             >
@@ -62,16 +62,16 @@ export function PopularTeas() {
                     we brew.
                   </p>
                 </div>
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand-red text-white transition duration-300 ease-smooth group-hover:bg-brand-maroon">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand-red text-white transition duration-150 ease-smooth group-hover:bg-brand-maroon">
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </span>
               </div>
 
               <div>
-                <p className="max-w-[30ch] text-[13px] leading-relaxed text-brand-brown/60">
+                <p className="max-w-[30ch] text-[13px] leading-relaxed text-brand-brown/80">
                   Chai, coffee, nuggets and cake rusk — all on one menu.
                 </p>
-                <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-brand-brown/35">
+                <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-brand-brown/80">
                   <span>Chai</span>
                   <span aria-hidden="true" className="h-1 w-1 rounded-full bg-brand-red/40" />
                   <span>Coffee</span>

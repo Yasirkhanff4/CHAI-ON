@@ -2,12 +2,12 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { CatalogContext } from '@/context/catalogContext'
 import { featuredProducts } from '@/data/menu'
-import { isFirebaseConfigured } from '@/lib/firebase/config'
+import { isFirebaseConfigured } from '@/lib/firebase/environment'
 import { describeFirebaseError } from '@/lib/firebase/errors'
-import { subscribeProducts } from '@/services/catalog'
 import type { Product } from '@/types'
 
 type CatalogProviderProps = {
+  enabled: boolean
   children: ReactNode
 }
 
@@ -16,7 +16,7 @@ type CatalogProviderProps = {
  * Until products exist in Firestore the launch catalog keeps the storefront
  * usable, and if the read fails the site still renders rather than going blank.
  */
-export function CatalogProvider({ children }: CatalogProviderProps) {
+export function CatalogProvider({ children, enabled }: CatalogProviderProps) {
   const [products, setProducts] = useState<Product[]>(featuredProducts)
   const [usingLaunchCatalog, setUsingLaunchCatalog] = useState(true)
   const [loading, setLoading] = useState(isFirebaseConfigured)
@@ -24,28 +24,42 @@ export function CatalogProvider({ children }: CatalogProviderProps) {
   const [reloadToken, setReloadToken] = useState(0)
 
   useEffect(() => {
-    if (!isFirebaseConfigured) return
+    if (!enabled || !isFirebaseConfigured) return
 
-    const unsubscribe = subscribeProducts(
-      (nextProducts) => {
+    let disposed = false
+    let unsubscribe: (() => void) | undefined
+    const onError = (error: unknown) => {
+      if (!disposed) {
         setLoading(false)
-        setError(null)
-        if (nextProducts.length === 0) {
-          setProducts(featuredProducts)
-          setUsingLaunchCatalog(true)
-          return
-        }
-        setProducts(nextProducts)
-        setUsingLaunchCatalog(false)
-      },
-      (snapshotError) => {
-        setLoading(false)
-        setError(describeFirebaseError(snapshotError, 'The menu could not be loaded.'))
-      },
-    )
+        setError(describeFirebaseError(error, 'The menu could not be loaded.'))
+      }
+    }
 
-    return unsubscribe
-  }, [reloadToken])
+    void import('@/services/catalog')
+      .then(({ subscribeProducts }) => {
+        if (disposed) return
+        unsubscribe = subscribeProducts(
+          (nextProducts) => {
+            setLoading(false)
+            setError(null)
+            if (nextProducts.length === 0) {
+              setProducts(featuredProducts)
+              setUsingLaunchCatalog(true)
+              return
+            }
+            setProducts(nextProducts)
+            setUsingLaunchCatalog(false)
+          },
+          onError,
+        )
+      })
+      .catch(onError)
+
+    return () => {
+      disposed = true
+      unsubscribe?.()
+    }
+  }, [enabled, reloadToken])
 
   const refresh = useCallback(() => {
     setLoading(isFirebaseConfigured)

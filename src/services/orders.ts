@@ -2,6 +2,7 @@ import { signInAnonymously } from 'firebase/auth'
 import {
   doc,
   getDoc,
+  getDocFromServer,
   serverTimestamp,
   setDoc,
   Timestamp,
@@ -24,6 +25,9 @@ import { mapOrder } from '@/lib/orders/mapOrder'
 import { generateOrderNumber } from '@/lib/orders/orderNumber'
 import { isOrderingOpen } from '@/lib/openingHours'
 import { priceOrder } from '@/lib/orders/pricing'
+import { mapSettings } from '@/services/settings'
+import { mapProduct } from '@/services/catalog'
+import { useEmulators } from '@/lib/firebase/environment'
 import { toE164 } from '@/lib/phone'
 import type { StoreSettings } from '@/data/settings'
 import type { Product, SugarLevel, TeaStrength } from '@/types'
@@ -60,11 +64,10 @@ export type PlaceOrderCatalog = {
 /**
  * Places an order.
  *
- * With Firebase configured, the signed-in customer (or a short-lived anonymous
- * session created for a guest) writes the order document directly. The
- * Firestore rules pin the owner, statuses, payment method and money; order
- * creation needs no Cloud Functions, so the project stays on the free Spark
- * plan. Without Firebase the app falls back to the local adapter.
+ * Anonymous guests and signed-in users own their orders. The default Spark
+ * path checks fresh prices before a direct write. Only the optional callable
+ * plus locked creation rules can enforce the quote against arbitrary clients.
+ * Unconfigured development builds use the browser adapter.
  */
 export async function placeOrder(
   input: PlaceOrderInput,
@@ -153,6 +156,7 @@ function placeOrderLocally(input: PlaceOrderInput, catalog: PlaceOrderCatalog): 
  */
 async function startGuestSession() {
   const auth = getFirebaseAuth()
+  await auth.authStateReady()
   if (auth.currentUser) return auth.currentUser
 
   try {
@@ -199,7 +203,50 @@ async function placeOrderInFirestore(
   }
 
   const user = await startGuestSession()
+  if (import.meta.env.VITE_USE_TRUSTED_CHECKOUT === 'true') {
+    const { getFunctions, httpsCallable, connectFunctionsEmulator } = await import('firebase/functions')
+    const functions = getFunctions(getFirebaseAuth().app, 'asia-south1')
+    if (useEmulators) connectFunctionsEmulator(functions, '127.0.0.1', 5001)
+    const payload = {
+      details, items: input.items, requestKey: input.requestKey,
+      expectedTotal: pricing.total, expectedPrices: pricing.items.map(line => line.unitPrice),
+    }
+    const submit = httpsCallable<typeof payload, Order>(functions, 'createOrder')
+    const { data: order } = await submit(payload)
+    rememberRequest(input.requestKey, order.orderNumber)
+    rememberLastOrder(order)
+    requestOrderNotification(order.orderNumber)
+    return order
+  }
+
+  // Spark compatibility path. Check the reviewed quote against fresh server
+  // reads. This reduces stale submissions but cannot police arbitrary clients.
   const db = getDb()
+  const ids = [...new Set(input.items.map(item => item.productId))]
+  const [store, snapshots] = await Promise.all([
+    getDocFromServer(doc(db, 'settings/store')),
+    Promise.all(ids.map(id => getDocFromServer(doc(db, 'products', id)))),
+  ])
+  const raw = store.data()
+  const validClock = (value: unknown) => typeof value === 'string' && /^([01]?\d|2[0-3]):[0-5]\d$/.test(value)
+  if (!raw || raw.isOrderingOpen !== true || !validClock(raw.openingTime) || !validClock(raw.closingTime) ||
+      !Number.isSafeInteger(raw.deliveryCharge) || raw.deliveryCharge < 0 ||
+      !Number.isSafeInteger(raw.minimumOrder) || raw.minimumOrder < 0 || !isOrderingOpen(mapSettings(raw))) {
+    throw new OrderError('VALIDATION', 'Unable to confirm opening hours or delivery charges. Reload to retry.')
+  }
+  const products = snapshots.map(snapshot => {
+    const data = snapshot.data()
+    if (!data || data.isActive !== true || data.isAvailable !== true ||
+        !Number.isSafeInteger(data.price) || data.price < 0 || data.price > 100000) {
+      throw new OrderError('PRODUCT_UNAVAILABLE', 'An item is unavailable. Review your cart.')
+    }
+    return mapProduct(snapshot.id, data)
+  })
+  const current = priceOrder(input.items, products, mapSettings(raw))
+  if (current.total !== pricing.total || current.items.some((line, index) =>
+    line.unitPrice !== pricing.items[index].unitPrice || line.name !== pricing.items[index].name)) {
+    throw new OrderError('VALIDATION', 'Prices changed. Review your cart and retry.')
+  }
   const createdAt = new Date()
   const createdAtIso = createdAt.toISOString()
   const initialHistory = [{ status: 'NEW' as const, at: Timestamp.fromDate(createdAt), by: 'customer' }]

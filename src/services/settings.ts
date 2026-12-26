@@ -33,9 +33,15 @@ export function subscribeSettings(
 
   return onSnapshot(
     doc(getDb(), SETTINGS_DOC_PATH),
+    { includeMetadataChanges: true },
     (snapshot) => {
+      if (snapshot.metadata.fromCache) {
+        if (!navigator.onLine) onError(new Error('Offline'))
+        return
+      }
+      if (snapshot.metadata.hasPendingWrites) return
       if (!snapshot.exists()) {
-        onSettings(DEFAULT_STORE_SETTINGS)
+        onError(new Error('Missing store settings'))
         return
       }
       onSettings(mapSettings(snapshot.data() as Record<string, unknown>))

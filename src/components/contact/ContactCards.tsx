@@ -11,7 +11,7 @@ export function ContactCards() {
           <span className="grid h-9 w-9 place-items-center rounded-full bg-brand-red/[0.06] text-brand-red">
             <MapPin className="h-4 w-4" aria-hidden="true" />
           </span>
-          <h3 className="mt-4 text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-brown/45">
+          <h3 className="mt-4 text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-brown/80">
             Visit the shop
           </h3>
           <p className="mt-2 text-[14.5px] font-medium leading-relaxed text-brand-brown">
@@ -27,7 +27,7 @@ export function ContactCards() {
           >
             Get directions
             <ArrowUpRight
-              className="h-4 w-4 transition-transform duration-200 ease-smooth group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+              className="h-4 w-4 transition-transform duration-150 ease-smooth group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
               aria-hidden="true"
             />
           </a>
@@ -37,7 +37,7 @@ export function ContactCards() {
           <span className="grid h-9 w-9 place-items-center rounded-full bg-brand-red/[0.06] text-brand-red">
             <Phone className="h-4 w-4" aria-hidden="true" />
           </span>
-          <h3 className="mt-4 text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-brown/45">
+          <h3 className="mt-4 text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-brown/80">
             Call us
           </h3>
           <a
@@ -46,7 +46,7 @@ export function ContactCards() {
           >
             {business.phoneDisplay}
           </a>
-          <p className="mt-auto pt-2 text-[12.5px] leading-relaxed text-brand-brown/55">
+          <p className="mt-auto pt-2 text-[12.5px] leading-relaxed text-brand-brown/80">
             For order updates, delivery questions, or a tray for the whole team.
           </p>
         </div>
@@ -55,11 +55,11 @@ export function ContactCards() {
           <span className="grid h-9 w-9 place-items-center rounded-full bg-brand-red/[0.06] text-brand-red">
             <Clock className="h-4 w-4" aria-hidden="true" />
           </span>
-          <h3 className="mt-4 text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-brown/45">
+          <h3 className="mt-4 text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-brown/80">
             Opening hours
           </h3>
           <p className="mt-2 text-[14.5px] font-medium text-brand-brown">{business.hours}</p>
-          <p className="mt-auto pt-2 text-[12.5px] leading-relaxed text-brand-brown/55">
+          <p className="mt-auto pt-2 text-[12.5px] leading-relaxed text-brand-brown/80">
             Open every day. Hours can change on public holidays.
           </p>
         </div>

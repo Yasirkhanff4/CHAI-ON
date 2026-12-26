@@ -17,6 +17,8 @@ import {
   validateCustomerDetails,
 } from '@/lib/checkoutValidation'
 import { buttonClasses } from '@/lib/buttonStyles'
+import { deliveryNote } from '@/lib/cart'
+import { isFirebaseConfigured } from '@/lib/firebase/environment'
 import { saveCustomerDetails } from '@/lib/customerDetails'
 import { formatPKR } from '@/lib/format'
 import { getCheckoutRequestKey, resetCheckoutRequestKey } from '@/lib/orders/idempotency'
@@ -54,13 +56,13 @@ function EmptyCheckout() {
             <h2 className="mt-4 text-[22px] font-semibold leading-tight text-brand-brown">
               Nothing to check out yet
             </h2>
-            <p className="mx-auto mt-2 max-w-xs text-[14px] leading-relaxed text-brand-brown/60">
+            <p className="mx-auto mt-2 max-w-xs text-[14px] leading-relaxed text-brand-brown/80">
               Pick something from the menu. Guest checkout means no account is needed.
             </p>
             <Link to="/menu" className={buttonClasses('primary', 'lg', 'mt-6 w-full sm:w-auto')}>
               Browse the menu
             </Link>
-            <p className="mt-6 border-t border-brand-brown/10 pt-5 text-[12.5px] leading-relaxed text-brand-brown/60">
+            <p className="mt-6 border-t border-brand-brown/10 pt-5 text-[12.5px] leading-relaxed text-brand-brown/80">
               Prefer to order by phone? Call{' '}
               <a
                 href={business.phoneHref}
@@ -89,10 +91,15 @@ export function CheckoutPage() {
 function CheckoutFlow() {
   const navigate = useNavigate()
   const { items, totals, clearCart } = useCart()
-  const { products } = useCatalog()
-  const { settings } = useStoreSettings()
+  const { products, loading: menuLoading, error: menuError, usingLaunchCatalog } = useCatalog()
+  const { settings, loading: settingsLoading, isDefault } = useStoreSettings()
+  const liveError = isFirebaseConfigured && !menuLoading && !settingsLoading &&
+    (menuError || usingLaunchCatalog || isDefault)
+  const checkingOrder = Boolean(menuLoading || settingsLoading || liveError)
 
-  const [details, setDetails] = useState<CustomerDetails>({ ...emptyDetails })
+  const [details, setDetails] = useState<CustomerDetails>(() => ({
+    ...emptyDetails, deliveryInstructions: deliveryNote(),
+  }))
   const [errors, setErrors] = useState<CustomerDetailsErrors>({})
   const [touched, setTouched] = useState<Partial<Record<CustomerDetailsField, boolean>>>({})
   const [formError, setFormError] = useState<string | null>(null)
@@ -105,6 +112,7 @@ function CheckoutFlow() {
 
   const updateField = (field: CustomerDetailsField) => (value: string) => {
     const next = { ...details, [field]: value }
+    if (field === 'deliveryInstructions') deliveryNote(value)
     setDetails(next)
     saveCustomerDetails(next)
     if (errors[field]) {
@@ -129,7 +137,7 @@ function CheckoutFlow() {
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    if (submitting) return
+    if (submitting || checkingOrder) return
 
     setFormError(null)
     setUnavailable([])
@@ -215,7 +223,7 @@ function CheckoutFlow() {
                 <h2 className="text-[20px] leading-tight text-brand-brown">Delivery details</h2>
               </div>
 
-              <p className="mt-3 text-[12.5px] leading-relaxed text-brand-brown/55">
+              <p className="mt-3 text-[12.5px] leading-relaxed text-brand-brown/80">
                 Checking out as a guest. No account needed.{' '}
                 Fields marked{' '}
                 <span className="text-brand-red" aria-hidden="true">
@@ -224,7 +232,15 @@ function CheckoutFlow() {
                 are required so we can find you.
               </p>
 
-              {!orderingOpen && (
+              {liveError && (
+                <p role="alert">
+                  {navigator.onLine
+                    ? 'Unable to confirm live prices or hours. Reload to retry.'
+                    : 'You appear to be offline. Reconnect and try again. Your cart is safe.'}
+                </p>
+              )}
+              {checkingOrder && !liveError && <p role="status">Checking prices and opening hours…</p>}
+              {!checkingOrder && !orderingOpen && (
                 <div className="mt-4 rounded-xl bg-brand-red/[0.05] px-4 py-3">
                   <p className="flex items-start gap-2 text-[13px] leading-relaxed text-brand-brown/80">
                     <Clock className="mt-0.5 h-4 w-4 shrink-0 text-brand-maroon" aria-hidden="true" />
@@ -349,19 +365,19 @@ function CheckoutFlow() {
               </div>
 
               <div className="mt-4 rounded-xl bg-cream px-4 py-3.5">
-                <p className="text-[12px] font-medium uppercase tracking-[0.12em] text-brand-brown/45">
+                <p className="text-[12px] font-medium uppercase tracking-[0.12em] text-brand-brown/80">
                   Payment
                 </p>
                 <p className="mt-1.5 text-[14px] font-semibold text-brand-brown">
                   Cash on delivery
                 </p>
-                <p className="mt-0.5 text-[12.5px] leading-relaxed text-brand-brown/55">
+                <p className="mt-0.5 text-[12.5px] leading-relaxed text-brand-brown/80">
                   Pay {formatPKR(totals.total)} in cash when your order arrives.
                 </p>
               </div>
 
               {belowMinimum && (
-                <p className="mt-4 rounded-xl bg-cream px-3.5 py-2.5 text-[12.5px] leading-relaxed text-brand-brown/70">
+                <p className="mt-4 rounded-xl bg-cream px-3.5 py-2.5 text-[12.5px] leading-relaxed text-brand-brown/80">
                   Add {formatPKR(shortfall)} more to reach the minimum order of{' '}
                   {formatPKR(settings.minimumOrder)}.
                 </p>
@@ -370,7 +386,7 @@ function CheckoutFlow() {
               <div className="mt-5 flex items-center justify-between gap-3 border-t border-brand-brown/10 pt-4 lg:hidden">
                 <Link
                   to="/cart"
-                  className="inline-flex min-h-10 items-center gap-1.5 text-[13px] font-medium text-brand-brown/70 hover:text-brand-brown"
+                  className="inline-flex min-h-10 items-center gap-1.5 text-[13px] font-medium text-brand-brown/80 hover:text-brand-brown"
                 >
                   <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                   Cart
@@ -385,7 +401,7 @@ function CheckoutFlow() {
               <CheckoutSummary
                 formId={FORM_ID}
                 submitting={submitting}
-                disabled={belowMinimum || !orderingOpen}
+                disabled={checkingOrder || belowMinimum || !orderingOpen}
               />
             </aside>
           </div>

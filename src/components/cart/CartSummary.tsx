@@ -22,9 +22,9 @@ export function CartSummary() {
 
         <dl className="mt-5 space-y-3 text-[13.5px]">
           <div className="flex items-center justify-between gap-4">
-            <dt className="text-brand-brown/60">
+            <dt className="text-brand-brown/80">
               Subtotal
-              <span className="ml-1.5 text-brand-brown/45">
+              <span className="ml-1.5 text-brand-brown/80">
                 ({totals.itemCount} {totals.itemCount === 1 ? 'item' : 'items'})
               </span>
             </dt>
@@ -33,7 +33,7 @@ export function CartSummary() {
             </dd>
           </div>
           <div className="flex items-center justify-between gap-4">
-            <dt className="text-brand-brown/60">Delivery</dt>
+            <dt className="text-brand-brown/80">Delivery</dt>
             <dd className="font-semibold tabular-nums text-brand-brown">
               {totals.deliveryCharge === 0 ? 'Free' : formatPKR(totals.deliveryCharge)}
             </dd>
@@ -48,7 +48,7 @@ export function CartSummary() {
         </div>
 
         {belowMinimum && (
-          <p className="mt-4 rounded-xl bg-cream px-3.5 py-3 text-[12.5px] leading-relaxed text-brand-brown/70">
+          <p className="mt-4 rounded-xl bg-cream px-3.5 py-3 text-[12.5px] leading-relaxed text-brand-brown/80">
             Add {formatPKR(shortfall)} more to reach the minimum order of{' '}
             {formatPKR(settings.minimumOrder)}.
           </p>
@@ -71,7 +71,7 @@ export function CartSummary() {
 
         <Link
           to="/menu"
-          className="mt-2 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl px-3 text-[13px] font-medium text-brand-brown/55 transition-colors hover:bg-cream hover:text-brand-brown"
+          className="mt-2 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl px-3 text-[13px] font-medium text-brand-brown/80 transition-colors hover:bg-cream hover:text-brand-brown"
         >
           Add more items
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -79,12 +79,12 @@ export function CartSummary() {
 
         <div className="mt-4 border-t border-brand-brown/10 pt-4">
           <WhatsAppOrderButton size="lg" className="w-full" />
-          <p className="mt-2 text-center text-[11.5px] leading-relaxed text-brand-brown/45">
+          <p className="mt-2 text-center text-[11.5px] leading-relaxed text-brand-brown/80">
             Send this cart to us on WhatsApp · {business.whatsappDisplay}
           </p>
         </div>
 
-        <div className="mt-5 space-y-2.5 border-t border-brand-brown/10 pt-4 text-[12px] leading-relaxed text-brand-brown/55">
+        <div className="mt-5 space-y-2.5 border-t border-brand-brown/10 pt-4 text-[12px] leading-relaxed text-brand-brown/80">
           <p className="flex items-start gap-2">
             <Truck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-red/80" aria-hidden="true" />
             {totals.deliveryCharge === 0

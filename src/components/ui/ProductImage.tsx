@@ -7,6 +7,7 @@ type ProductImageProps = {
   alt: string
   className?: string
   style?: CSSProperties
+  sizes: string
   width?: number
   height?: number
   loading?: 'lazy' | 'eager'
@@ -22,6 +23,7 @@ export function ProductImage({
   alt,
   className = '',
   style,
+  sizes,
   width,
   height,
   loading = 'lazy',
@@ -30,7 +32,8 @@ export function ProductImage({
   const [failed, setFailed] = useState(false)
   const resolved = failed ? FALLBACK_IMAGE : safeImageSrc(src)
 
-  return (
+  const bundled = resolved === '/images/doodh-patti.jpg' || resolved === '/images/karak-chai.jpg'
+  const image = (
     <img
       src={resolved}
       alt={alt}
@@ -45,5 +48,19 @@ export function ProductImage({
         if (!failed) setFailed(true)
       }}
     />
+  )
+
+  if (!bundled) return image
+
+  const stem = resolved.slice(0, -4)
+  return (
+    <picture className="contents">
+      <source
+        type="image/avif"
+        srcSet={[160, 480, 800, 1000].map(w => stem + '-' + w + '.avif ' + w + 'w').join(', ')}
+        sizes={sizes}
+      />
+      {image}
+    </picture>
   )
 }

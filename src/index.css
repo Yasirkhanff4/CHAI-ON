@@ -1,4 +1,4 @@
-@import "tailwindcss";
+@import "tailwindcss" source("./");
 @import "@fontsource/inter/400.css";
 @import "@fontsource/inter/500.css";
 @import "@fontsource/inter/600.css";
@@ -33,6 +33,7 @@
 @layer base {
   html {
     scroll-padding-top: 6.5rem;
+    scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom));
     -webkit-text-size-adjust: 100%;
   }
 
@@ -91,6 +92,7 @@
 
   a,
   button {
+    touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
   }
 }
@@ -103,17 +105,6 @@
 @media (min-width: 640px) {
   .floating-chat {
     bottom: 1.5rem;
-  }
-}
-
-@keyframes rise {
-  from {
-    opacity: 0;
-    transform: translateY(14px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
   }
 }
 
@@ -137,22 +128,6 @@
     opacity: 1;
     transform: translateY(0);
   }
-}
-
-@utility animate-rise {
-  animation: rise 0.7s var(--ease-smooth) both;
-}
-
-@utility animate-rise-1 {
-  animation: rise 0.7s var(--ease-smooth) 0.08s both;
-}
-
-@utility animate-rise-2 {
-  animation: rise 0.7s var(--ease-smooth) 0.16s both;
-}
-
-@utility animate-rise-3 {
-  animation: rise 0.7s var(--ease-smooth) 0.24s both;
 }
 
 /* Small uppercase label used above headings across the storefront. */
@@ -185,6 +160,7 @@
   *,
   *::before,
   *::after {
+    animation-delay: 0s !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;

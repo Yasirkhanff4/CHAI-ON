@@ -116,13 +116,13 @@ export function focusFirstError(errors: CustomerDetailsErrors): void {
 
 /**
  * Validates the cart lines the customer is submitting. This is a shape check
- * only. Quantities are clamped and prices are read server-side.
+ * only. The order service checks the quote before submission.
  */
 export function validateSubmissionItems(items: OrderSubmissionItem[]): string | null {
   if (items.length === 0) return 'Your cart is empty.'
 
   for (const item of items) {
-    if (typeof item.productId !== 'string' || item.productId.length === 0) {
+    if (typeof item.productId !== 'string' || !item.productId || item.productId.includes('/')) {
       return 'A product in your cart is no longer available.'
     }
     if (!Number.isInteger(item.quantity) || item.quantity < 1) {

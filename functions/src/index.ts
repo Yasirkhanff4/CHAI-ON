@@ -3,7 +3,6 @@ import { FieldValue, Timestamp, getFirestore } from 'firebase-admin/firestore'
 import { getAuth } from 'firebase-admin/auth'
 import { HttpsError, onCall } from 'firebase-functions/v2/https'
 import {
-  DEFAULT_SETTINGS,
   MAX_LINES,
   generateOrderNumber,
   isOrderingOpen,
@@ -142,9 +141,13 @@ export const createOrder = onCall(CALL_OPTIONS, async (request) => {
     throw new HttpsError('invalid-argument', 'Too many different items for one order.')
   }
 
-  const uid = request.auth?.uid ?? null
+  const uid = request.auth?.uid
+  if (!uid) throw new HttpsError('unauthenticated', 'Start your guest session and try again.')
+  if (items.some(item => !item.productId || item.productId.includes('/'))) {
+    throw new HttpsError('invalid-argument', 'Invalid product.')
+  }
   const localPhone = normalizePhone(details.phone)
-  const requestDocId = `${uid ?? 'guest'}_${requestKey}`
+  const requestDocId = [uid.length, uid, requestKey].join('_')
   const ip = trustedClientIp(request)
 
   try {
@@ -170,12 +173,14 @@ export const createOrder = onCall(CALL_OPTIONS, async (request) => {
       }
 
       const settingsSnapshot = await tx.get(db.doc('settings/store'))
-      const settings: StoreSettings = settingsSnapshot.exists
-        ? ({
-            ...DEFAULT_SETTINGS,
-            ...(settingsSnapshot.data() as Partial<StoreSettings>),
-          } as StoreSettings)
-        : DEFAULT_SETTINGS
+      const settings = settingsSnapshot.data() as StoreSettings | undefined
+      const validTime = (time: string) => /^([01]?\d|2[0-3]):[0-5]\d$/.test(time)
+      if (!settings || !Number.isSafeInteger(settings.minimumOrder) || settings.minimumOrder < 0 ||
+          !Number.isSafeInteger(settings.deliveryCharge) || settings.deliveryCharge < 0 ||
+          settings.deliveryCharge > 10000 || settings.isOrderingOpen !== true ||
+          !validTime(settings.openingTime) || !validTime(settings.closingTime)) {
+        throw new HttpsError('failed-precondition', 'Store settings unavailable or ordering paused.')
+      }
 
       if (!isOrderingOpen(settings)) {
         throw new HttpsError(
@@ -193,7 +198,12 @@ export const createOrder = onCall(CALL_OPTIONS, async (request) => {
         if (snapshot.exists) products.set(uniqueIds[index], snapshot.data() as ProductRecord)
       })
 
-      const priced = priceItems(items, products)
+      let priced
+      try {
+        priced = priceItems(items, products)
+      } catch {
+        throw new HttpsError('invalid-argument', 'Check product quantities and options.')
+      }
 
       if (priced.unavailable.length > 0) {
         throw new HttpsError(
@@ -218,6 +228,12 @@ export const createOrder = onCall(CALL_OPTIONS, async (request) => {
 
       const deliveryCharge = Math.max(0, Math.trunc(Number(settings.deliveryCharge) || 0))
       const total = priced.subtotal + deliveryCharge
+      const prices = payload.expectedPrices
+      if (priced.subtotal <= 0 || priced.subtotal > 1000000 || payload.expectedTotal !== total ||
+          !Array.isArray(prices) || prices.length !== priced.lines.length ||
+          priced.lines.some((line, index) => line.unitPrice !== prices[index])) {
+        throw new HttpsError('failed-precondition', 'Prices changed. Review your cart and retry.')
+      }
       const now = Timestamp.now()
 
       let orderNumber = generateOrderNumber()

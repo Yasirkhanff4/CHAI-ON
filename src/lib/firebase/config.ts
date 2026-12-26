@@ -6,45 +6,28 @@
  * working against local storage while accounts, admin and tracking show a
  * clear setup notice instead of failing silently.
  *
- * Only Authentication and Firestore are used: no Storage, no Cloud Functions
- * and no Cloud Messaging, so the project runs entirely on the free Spark plan.
+ * Default checkout uses only Authentication and Firestore. The separately
+ * deployed callable is opt-in. Web Push is independent of Cloud Messaging.
  */
 import { getApps, initializeApp } from 'firebase/app'
 import type { FirebaseApp } from 'firebase/app'
-import { connectAuthEmulator, getAuth } from 'firebase/auth'
+import {
+  browserLocalPersistence,
+  browserSessionPersistence,
+  connectAuthEmulator,
+  indexedDBLocalPersistence,
+  initializeAuth,
+} from 'firebase/auth'
 import type { Auth } from 'firebase/auth'
 import { connectFirestoreEmulator, getFirestore } from 'firebase/firestore'
 import type { Firestore } from 'firebase/firestore'
 
-const env = import.meta.env
-
-const firebaseConfig = {
-  apiKey: env.VITE_FIREBASE_API_KEY as string | undefined,
-  authDomain: env.VITE_FIREBASE_AUTH_DOMAIN as string | undefined,
-  projectId: env.VITE_FIREBASE_PROJECT_ID as string | undefined,
-  messagingSenderId: env.VITE_FIREBASE_MESSAGING_SENDER_ID as string | undefined,
-  appId: env.VITE_FIREBASE_APP_ID as string | undefined,
-}
-
-export const isFirebaseConfigured = Boolean(
-  firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.appId,
-)
-
-const useEmulators = env.VITE_FIREBASE_USE_EMULATORS === 'true'
-
-export class BackendUnavailableError extends Error {
-  constructor() {
-    super(
-      'Firebase is not configured for this build. Add the VITE_FIREBASE_* variables to enable accounts, secure orders and the admin panel.',
-    )
-    this.name = 'BackendUnavailableError'
-  }
-}
+import { BackendUnavailableError, firebaseConfig, isFirebaseConfigured, useEmulators } from './environment'
+export { BackendUnavailableError, isFirebaseConfigured } from './environment'
 
 let app: FirebaseApp | null = null
 let authInstance: Auth | null = null
 let dbInstance: Firestore | null = null
-let emulatorsConnected = false
 
 function getApp(): FirebaseApp {
   if (!isFirebaseConfigured) throw new BackendUnavailableError()
@@ -52,9 +35,12 @@ function getApp(): FirebaseApp {
 
   app = getApps()[0] ?? initializeApp(firebaseConfig as Required<typeof firebaseConfig>)
 
-  if (useEmulators && !emulatorsConnected) {
-    emulatorsConnected = true
-    authInstance = getAuth(app)
+  // Email/password and anonymous sessions need persistence, but no popup iframe.
+  authInstance = initializeAuth(app, {
+    persistence: [indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence],
+  })
+
+  if (useEmulators) {
     dbInstance = getFirestore(app)
     connectAuthEmulator(authInstance, 'http://127.0.0.1:9099', { disableWarnings: true })
     connectFirestoreEmulator(dbInstance, '127.0.0.1', 8080)
@@ -64,8 +50,8 @@ function getApp(): FirebaseApp {
 }
 
 export function getFirebaseAuth(): Auth {
-  if (!authInstance) authInstance = getAuth(getApp())
-  return authInstance
+  getApp()
+  return authInstance!
 }
 
 export function getDb(): Firestore {

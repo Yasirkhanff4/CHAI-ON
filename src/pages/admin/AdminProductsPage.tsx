@@ -89,20 +89,22 @@ export function AdminProductsPage() {
   const [importOpen, setImportOpen] = useState(false)
   const fileInput = useRef<HTMLInputElement>(null)
 
-  const load = useCallback(async () => {
-    try {
-      const result = await fetchAllProducts()
+  const load = useCallback((signal?: AbortSignal) =>
+    fetchAllProducts().then(result => {
+      if (signal?.aborted) return
       setProducts(result)
       setError(null)
-    } catch (loadError) {
+    }).catch(loadError => {
+      if (signal?.aborted) return
       setError(describeFirebaseError(loadError, 'Products could not be loaded.'))
-    } finally {
-      setLoading(false)
-    }
-  }, [])
+    }).finally(() => {
+      if (!signal?.aborted) setLoading(false)
+    }), [])
 
   useEffect(() => {
-    void load()
+    const controller = new AbortController()
+    void load(controller.signal)
+    return () => controller.abort()
   }, [load])
 
   const toggle = async (product: Product, patch: { isAvailable?: boolean; isActive?: boolean }) => {

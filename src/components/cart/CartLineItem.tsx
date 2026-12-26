@@ -24,6 +24,7 @@ export function CartLineItem({ item }: CartLineItemProps) {
   return (
     <li className="flex gap-3 py-4 sm:gap-4">
       <ProductImage
+        sizes="(min-width: 640px) 80px, 64px"
         src={item.imageUrl}
         alt={item.name}
         width={200}
@@ -35,7 +36,7 @@ export function CartLineItem({ item }: CartLineItemProps) {
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <h3 className="truncate text-[16px] font-semibold leading-tight text-brand-brown">
+            <h3 className="break-words text-[16px] font-semibold leading-tight text-brand-brown">
               {item.name}
             </h3>
             {customizable && (
@@ -52,7 +53,7 @@ export function CartLineItem({ item }: CartLineItemProps) {
           </p>
         </div>
 
-        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-1">
           <QuantityStepper
             value={item.quantity}
             onChange={(next) => updateQuantity(item.id, next)}
@@ -63,7 +64,7 @@ export function CartLineItem({ item }: CartLineItemProps) {
           <button
             type="button"
             onClick={() => removeItem(item.id)}
-            className="inline-flex min-h-9 items-center gap-1.5 px-1.5 text-[12.5px] font-medium text-brand-brown/60 transition hover:text-brand-brown"
+            className="inline-flex min-h-9 items-center gap-1 px-1 text-[12.5px] font-medium text-brand-brown/80 transition hover:text-brand-brown"
           >
             <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
             Remove

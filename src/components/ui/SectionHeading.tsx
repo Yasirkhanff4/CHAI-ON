@@ -46,7 +46,7 @@ export function SectionHeading({
         <p
           className={[
             'mt-4 text-[15px] leading-relaxed',
-            isLight ? 'text-off-white/75' : 'text-brand-brown/70',
+            isLight ? 'text-off-white/75' : 'text-brand-brown/80',
           ].join(' ')}
         >
           {description}

@@ -73,7 +73,7 @@ export function Footer() {
       </Container>
 
       <div className="border-t border-off-white/10">
-        <Container className="flex flex-col gap-2 py-5 text-[11.5px] text-off-white/55 sm:flex-row sm:items-center sm:justify-between">
+        <Container className="flex flex-col gap-2 py-5 text-[11.5px] text-off-white/80 sm:flex-row sm:items-center sm:justify-between">
           <p>
             © {currentYear} {business.name}. Fresh to your office desk.
           </p>

@@ -13,7 +13,7 @@ const steps = [
   {
     number: '2',
     title: 'We brew it fresh',
-    text: 'Your order goes to the kettle only after it is confirmed.',
+    text: 'We start brewing once we confirm your order.',
   },
   {
     number: '3',
@@ -41,7 +41,7 @@ export function OfficeDelivery() {
                 </span>
                 <div>
                   <h3 className="text-[15px] font-semibold text-brand-brown">{step.title}</h3>
-                  <p className="mt-1 max-w-md text-[13.5px] leading-relaxed text-brand-brown/60">
+                  <p className="mt-1 max-w-md text-[13.5px] leading-relaxed text-brand-brown/80">
                     {step.text}
                   </p>
                 </div>
@@ -56,14 +56,17 @@ export function OfficeDelivery() {
         </div>
 
         <div className="relative overflow-hidden rounded-panel shadow-card">
-          <img
-            src="/images/office-delivery.jpg"
-            alt="Fresh glasses of chai being poured on a tray for an office order"
-            loading="lazy"
-            width={1200}
-            height={1600}
-            className="aspect-[4/3] w-full object-cover object-center sm:aspect-[4/5]"
-          />
+          <picture className="contents">
+            <source type="image/avif" srcSet="/images/office-delivery-480.avif 480w, /images/office-delivery-800.avif 800w, /images/office-delivery-1200.avif 1200w" sizes="(min-width: 1280px) 568px, (min-width: 1024px) 45vw, 95vw" />
+            <img
+              src="/images/office-delivery.jpg"
+              alt="Fresh glasses of chai being poured on a tray for an office order"
+              loading="lazy"
+              width={1200}
+              height={1600}
+              className="aspect-[4/3] w-full object-cover object-center sm:aspect-[4/5]"
+            />
+          </picture>
           <span className="absolute bottom-4 left-4 inline-flex items-center gap-1.5 rounded-full bg-off-white/90 px-3.5 py-2 text-[11.5px] font-medium text-brand-brown backdrop-blur-sm">
             <MapPin className="h-3.5 w-3.5 text-brand-red" aria-hidden="true" />
             Al Ghaffar Mall · 3rd floor

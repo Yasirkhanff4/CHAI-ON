@@ -28,8 +28,9 @@ test.afterAll(async () => {
   await context?.close()
 })
 
-test('guest: place one order, see the confirmation number, then track it', async ({}, testInfo) => {
+test('guest: place one order, see the confirmation number, then track it', async ({ browser }, testInfo) => {
   test.skip(testInfo.project.name !== 'mobile-pixel-5', mobileOnly)
+  expect(browser.isConnected()).toBe(true)
   test.setTimeout(180_000)
 
   // Two cups in the cart.
@@ -51,7 +52,7 @@ test('guest: place one order, see the confirmation number, then track it', async
 
   try {
     await expect(page).toHaveURL(/\/order-confirmation\/CO-/, { timeout: 60_000 })
-  } catch (error) {
+  } catch {
     const alertText = await page
       .getByRole('alert')
       .first()
