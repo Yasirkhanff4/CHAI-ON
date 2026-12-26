@@ -1,13 +1,14 @@
-# Free-tier checkout and mobile improvements
+# Spark checkout and mobile improvements
 
-- Added isolated Cloudflare checkout, test entry, signed-token tests and atomic Firestore REST transactions. Shared pure business logic with the existing callable.
-- Added explicit client mode, quote confirmation, retry handling and optional trusted rules config. Kept current deployment defaults.
-- Moved public live subscriptions to a browser worker with existing SDK fallback. Avoid subscriptions on empty cart and checkout. Load order submission on demand.
-- Preserved assets, styling and existing administrator, tracking, PWA and notification workflows. See [QA](FINAL_QA_REPORT.md) and [measurements](PERFORMANCE_REPORT.md).
+- Keep the original Firebase and Vercel configuration, optional legacy callable and package locks.
+- Check current prices, availability, delivery charge, minimum and opening hours within the Firestore order transaction. Reject stale quotes and preserve the cart.
+- Strengthen order creation rules and add pricing regression cases.
+- Move public snapshot processing to the browser's built-in background thread with SDK fallback. Skip unused subscriptions on empty carts and load order submission on demand.
+- Preserve the existing assets, typography, colors, layout and staff workflows.
 
 ---
 
-## Historical record before Worker integration
+## Earlier optimization record
 
 # File inventory and rollback
 

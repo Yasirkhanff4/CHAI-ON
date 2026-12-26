@@ -1,20 +1,22 @@
-# Worker change verification
+# Spark change verification
 
 | Area | Current evidence |
 |---|---|
 | Storefront and menu | Browser navigation, reload, catalog fallback, visibility and live stock changes passed |
 | Cart | Options, quantity, persistence, clearing, populated renders and offline state passed |
-| Checkout | Browser guest creation, double click, changed prices, minimum, hours, charge, duplicate and owner checks passed across browser and backend tests |
+| Checkout | Browser guest creation, double click, live prices, minimum, hours, charge and owner checks passed across browser and rules tests |
 | Staff | Search, filters, image upload, hidden product, unchanged import preview, price, availability, settings, pause and resume passed |
 | Fulfillment | Tracking, assignment, delivery failure and retry, payment, rejection, cancellation and role checks exercised with synthetic data |
 | Admin PWA | Manifest, service worker registration and automated notification tests passed |
-| Pending | Physical iOS, real push, production identity, IAM and capacity require separate verification |
+| Pending | Physical iOS, real push, field performance and production configuration require separate verification |
 
 Prior checklist counts below refer to the earlier release only. [New test details](FINAL_QA_REPORT.md).
 
 ---
 
-## Historical record before Worker integration
+---
+
+## Earlier optimization record
 
 # Functional regression checklist
 

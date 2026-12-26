@@ -1,6 +1,6 @@
 # Mobile checkout performance review
 
-Production Vite builds against isolated demo data. Compare the previous release medians below with wfinal in [measurements.json](measurements.json). wprev is a fresh single-run reference per route, including populated paths absent in the prior series. Mobile Lighthouse 13.6, Chromium 159.0.8154.6, 412 x 823 DPR 1.75, simulated 4x CPU, 150 ms RTT and 1638.4 kbps. Fresh profiles and cleared cache, three products at quantity two for filled runs. Same 12 second wait threshold. All samples retained. Five runs per final mobile state and one per desktop path.
+Production Vite builds against isolated demo data. The 32-run series measured the mobile optimization candidate before the Firebase-only checkout revision. Order submission loads only on submit and was outside these navigation audits. These scores are historical lab comparisons, not a rerun of the final commit. Compare the previous release medians below with wfinal in [measurements.json](measurements.json). wprev is a fresh single-run reference per route, including populated paths absent in the prior series. Mobile Lighthouse 13.6, Chromium 159.0.8154.6, 412 x 823 DPR 1.75, simulated 4x CPU, 150 ms RTT and 1638.4 kbps. Fresh profiles and cleared cache, three products at quantity two for filled runs. Same 12 second wait threshold. All samples retained. Five runs per final mobile state and one per desktop path.
 
 | Mobile | Prior score | Final | LCP ms | TBT ms |
 |---|---:|---:|---:|---:|
@@ -13,9 +13,13 @@ Production Vite builds against isolated demo data. Compare the previous release 
 
 Desktop home 100 to 100 and menu 99 to 100 meet 98. Only empty checkout and filled cart reached 95 mobile. FCP below 1.8 s and CLS below 0.1 throughout final medians. Home and menu miss 2.5 s LCP and 200 ms TBT. The hero and menu Doodh Patti image, introductory text on empty routes and populated cart, and checkout delivery heading were observed LCP elements. Populated accessibility 96 reflects existing secondary text contrast. Other category scores 100. Time-limit warnings fell from 11/22 historical and 4/8 fresh reference to 0/32. This is sample evidence only.
 
+### Firebase-only build verification
+
+A separate mobile spot check after the pricing change (stage spark, one navigation per route) scored 93 home, 83 menu, 100 populated cart and 70 populated checkout. LCP was 3059, 2719, 764 and 2524 ms respectively, with no timeout warnings. Single runs vary and do not replace five-run medians. Populated checkout remains the main performance gap.
+
 ### Interpretation
 
-Sharing public snapshots in a browser worker reduces main-thread SDK work. Empty routes skip live subscriptions and order submission loads on demand. The production entry plus two preload modules is 361.80 kB raw (349.51 + 8.91 + 3.38), compared with 360.44 previously. The demo graph is 360.59 kB. Home transfer 420.81 to 420.95 kB including 198.47 kB images. The demo public worker itself is 616.65 kB raw, about 150.26 kB gzip. Lighthouse attributed only 303 transferred bytes to its script in a menu trace. Do not interpret the reported menu and populated transfer or request counts as complete bandwidth savings. Worker execution may also be absent from main-thread metrics.
+Sharing public snapshots in a browser worker reduces main-thread SDK work. Empty routes skip live subscriptions and order submission loads on demand. The production entry plus two preload modules is 361.80 kB raw (349.51 + 8.91 + 3.38), compared with 360.44 previously. The rebuilt Firebase demo graph is 361.75 kB. Home transfer 420.81 to 420.95 kB including 198.47 kB images. The demo public worker itself is 616.65 kB raw, about 150.26 kB gzip. Lighthouse attributed only 303 transferred bytes to its script in a menu trace. Do not interpret the reported menu and populated transfer or request counts as complete bandwidth savings. Worker execution may also be absent from main-thread metrics.
 
 Separate CDP check at 390px with 4x CPU, 100 ms latency and 200 kB/s showed cold home LCP 3088 to 3112 ms, warm 792 to 748. Cold menu FCP 2552 to 2484 and LCP 4992 to 3756. Warm menu FCP 700 to 724 and LCP 1944 to 1380. React commits remained one on home and two on menu, three after adding. CPU profile observed 337/1053 entry functions used on home and 412/1098 on menu. An instrumented event sample reached 272 ms. Field INP remains unknown. Further work should profile filled checkout hydration, SDK cost and image render delay on physical mobile hardware.
 
@@ -44,7 +48,9 @@ Times in ms. Breakdown components use observed trace timing, not simulated LCP s
 
 ---
 
-## Historical record before Worker integration
+---
+
+## Earlier optimization record
 
 # Production performance comparison
 

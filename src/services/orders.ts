@@ -2,9 +2,9 @@ import { signInAnonymously } from 'firebase/auth'
 import {
   doc,
   getDoc,
-  getDocFromServer,
+  runTransaction,
+  type Transaction,
   serverTimestamp,
-  setDoc,
   Timestamp,
 } from 'firebase/firestore'
 import {
@@ -89,11 +89,6 @@ export async function placeOrder(
     throw new OrderError('VALIDATION', 'Your cart is empty. Add something from the menu before checking out.')
   }
 
-  const mode = import.meta.env.VITE_CHECKOUT_MODE
-  if ((mode && !['legacy', 'cloudflare', 'functions'].includes(mode)) ||
-      (!isFirebaseConfigured && (mode === 'cloudflare' || mode === 'functions'))) {
-    throw new OrderError('UNKNOWN', 'Online checkout is unavailable. Contact us on WhatsApp.')
-  }
   if (isFirebaseConfigured) {
     return placeOrderInFirestore(input, catalog)
   }
@@ -198,22 +193,6 @@ async function placeOrderInFirestore(
 
   const pricing = priceOrder(input.items, catalog.products, catalog.settings)
 
-  const mode = import.meta.env.VITE_CHECKOUT_MODE
-  if (mode === 'cloudflare') {
-    const user = await startGuestSession()
-    const { submitCheckout } = await import('./workerCheckout')
-    const result = await submitCheckout(user, {
-      details, items: input.items, requestKey: input.requestKey, paymentMethod: 'COD',
-      expectedTotal: pricing.total, expectedDelivery: pricing.deliveryCharge,
-      expectedPrices: pricing.items.map(line => line.unitPrice),
-    })
-    const order = mapOrder(result.orderNumber, result)
-    rememberLastOrder(order)
-    // The existing notification endpoint deduplicates by order number.
-    requestOrderNotification(order.orderNumber)
-    return order
-  }
-
   const previousNumber = readStoredRequest(input.requestKey)
   if (previousNumber) {
     const previous = await fetchOrderByNumber(previousNumber).catch(() => null)
@@ -224,7 +203,7 @@ async function placeOrderInFirestore(
   }
 
   const user = await startGuestSession()
-  if (mode === 'functions' || (!mode && import.meta.env.VITE_USE_TRUSTED_CHECKOUT === 'true')) {
+  if (import.meta.env.VITE_USE_TRUSTED_CHECKOUT === 'true') {
     const { getFunctions, httpsCallable, connectFunctionsEmulator } = await import('firebase/functions')
     const functions = getFunctions(getFirebaseAuth().app, 'asia-south1')
     if (useEmulators) connectFunctionsEmulator(functions, '127.0.0.1', 5001)
@@ -240,34 +219,7 @@ async function placeOrderInFirestore(
     return order
   }
 
-  // Spark compatibility path. Check the reviewed quote against fresh server
-  // reads. This reduces stale submissions but cannot police arbitrary clients.
   const db = getDb()
-  const ids = [...new Set(input.items.map(item => item.productId))]
-  const [store, snapshots] = await Promise.all([
-    getDocFromServer(doc(db, 'settings/store')),
-    Promise.all(ids.map(id => getDocFromServer(doc(db, 'products', id)))),
-  ])
-  const raw = store.data()
-  const validClock = (value: unknown) => typeof value === 'string' && /^([01]?\d|2[0-3]):[0-5]\d$/.test(value)
-  if (!raw || raw.isOrderingOpen !== true || !validClock(raw.openingTime) || !validClock(raw.closingTime) ||
-      !Number.isSafeInteger(raw.deliveryCharge) || raw.deliveryCharge < 0 ||
-      !Number.isSafeInteger(raw.minimumOrder) || raw.minimumOrder < 0 || !isOrderingOpen(mapSettings(raw))) {
-    throw new OrderError('VALIDATION', 'Unable to confirm opening hours or delivery charges. Reload to retry.')
-  }
-  const products = snapshots.map(snapshot => {
-    const data = snapshot.data()
-    if (!data || data.isActive !== true || data.isAvailable !== true ||
-        !Number.isSafeInteger(data.price) || data.price < 0 || data.price > 100000) {
-      throw new OrderError('PRODUCT_UNAVAILABLE', 'An item is unavailable. Review your cart.')
-    }
-    return mapProduct(snapshot.id, data)
-  })
-  const current = priceOrder(input.items, products, mapSettings(raw))
-  if (current.total !== pricing.total || current.items.some((line, index) =>
-    line.unitPrice !== pricing.items[index].unitPrice || line.name !== pricing.items[index].name)) {
-    throw new OrderError('VALIDATION', 'Prices changed. Review your cart and retry.')
-  }
   const createdAt = new Date()
   const createdAtIso = createdAt.toISOString()
   const initialHistory = [{ status: 'NEW' as const, at: Timestamp.fromDate(createdAt), by: 'customer' }]
@@ -310,29 +262,16 @@ async function placeOrderInFirestore(
     }
 
     try {
-      await setDoc(doc(db, 'orders', orderNumber), {
-        orderId: order.orderId,
-        orderNumber,
-        customerId: order.customerId,
-        customerName: order.customerName,
-        phone: order.phone,
-        building: order.building,
-        floor: order.floor,
-        officeOrShop: order.officeOrShop,
-        deliveryInstructions: order.deliveryInstructions,
-        items: order.items,
-        itemCount: order.itemCount,
-        subtotal: order.subtotal,
-        deliveryCharge: order.deliveryCharge,
-        total: order.total,
-        paymentMethod: order.paymentMethod,
-        paymentStatus: order.paymentStatus,
-        orderStatus: order.orderStatus,
-        assignedTo: null,
-        assignedToName: null,
-        statusHistory: initialHistory,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
+      // Re-read the quote on every transaction retry. A concurrent menu or
+      // store change invalidates the read versions before the write commits.
+      await runTransaction(db, async transaction => {
+        await validateQuote(transaction, input.items, pricing)
+        transaction.set(doc(db, 'orders', orderNumber), {
+          ...order,
+          statusHistory: initialHistory,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        })
       })
     } catch (error) {
       lastError = error
@@ -354,6 +293,41 @@ async function placeOrderInFirestore(
   throw lastError
     ? toOrderError(lastError)
     : new OrderError('UNKNOWN', 'Could not reserve an order number. Please try again.')
+}
+
+async function validateQuote(
+  transaction: Transaction,
+  items: OrderSubmissionItem[],
+  pricing: ReturnType<typeof priceOrder>,
+) {
+  const db = getDb()
+  const ids = [...new Set(items.map(item => item.productId))]
+  const [store, snapshots] = await Promise.all([
+    transaction.get(doc(db, 'settings/store')),
+    Promise.all(ids.map(id => transaction.get(doc(db, 'products', id)))),
+  ])
+  const raw = store.data()
+  const validClock = (value: unknown) => typeof value === 'string' && /^([01]?\d|2[0-3]):[0-5]\d$/.test(value)
+  if (!raw || raw.isOrderingOpen !== true || !validClock(raw.openingTime) || !validClock(raw.closingTime) ||
+      !Number.isSafeInteger(raw.deliveryCharge) || raw.deliveryCharge < 0 ||
+      !Number.isSafeInteger(raw.minimumOrder) || raw.minimumOrder < 0 || !isOrderingOpen(mapSettings(raw))) {
+    throw new OrderError('VALIDATION', 'Unable to confirm opening hours or delivery charges. Reload to retry.')
+  }
+  const products = snapshots.map(snapshot => {
+    const data = snapshot.data()
+    if (!data || typeof data.name !== 'string' || !data.name.trim() || data.name.length > 80 ||
+        data.isActive !== true || data.isAvailable !== true ||
+        !Number.isSafeInteger(data.price) || data.price < 0 || data.price > 100000) {
+      throw new OrderError('PRODUCT_UNAVAILABLE', 'An item is unavailable. Review your cart.')
+    }
+    return mapProduct(snapshot.id, data)
+  })
+  const current = priceOrder(items, products, mapSettings(raw))
+  if (current.total !== pricing.total || current.deliveryCharge !== pricing.deliveryCharge ||
+      current.items.some((line, index) =>
+    line.unitPrice !== pricing.items[index].unitPrice || line.name !== pricing.items[index].name)) {
+    throw new OrderError('VALIDATION', 'Prices changed. Review your cart and retry.')
+  }
 }
 
 function isPermissionDenied(error: unknown): boolean {

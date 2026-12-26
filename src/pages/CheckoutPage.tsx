@@ -24,7 +24,6 @@ import { formatPKR } from '@/lib/format'
 import { getCheckoutRequestKey, resetCheckoutRequestKey } from '@/lib/orders/idempotency'
 import { isOrderingOpen, formatClock } from '@/lib/openingHours'
 import { toOrderError } from '@/lib/orders/errors'
-
 import { useDocumentTitle } from '@/lib/useDocumentTitle'
 import type { CustomerDetails, CustomerDetailsErrors, CustomerDetailsField } from '@/types/order'
 

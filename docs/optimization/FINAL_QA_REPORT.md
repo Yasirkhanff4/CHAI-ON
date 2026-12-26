@@ -1,26 +1,23 @@
-# Free-tier checkout QA
+# Spark checkout QA
 
-All mutation tests used synthetic data on loopback. See [commands](CLOUDFLARE_WORKER_SETUP.md).
+All order mutations used synthetic data in the local Auth and Firestore emulators. The storefront was built with VITE_FIREBASE_USE_EMULATORS=true for demo-chaion and tested on localhost:4173. No production orders were submitted.
 
-| Check | Observed result |
+| Check | Result |
 |---|---|
-| Frontend | Normal production and Cloudflare emulator builds including TypeScript passed |
-| Worker | Type check and Wrangler dry run passed, 72.01 KiB bundled and 19.45 KiB gzip |
-| Legacy Functions | Build and 27 pricing/business cases passed |
-| Oxlint | Zero errors, five warnings in unrelated untracked full suite |
-| Worker unit | 27 passed including signed JWTs, OAuth cache, invalid claims, quote validation, conflict, quota and timeout handling |
-| Local Wrangler integration | Three suites passed including guest and email users, 1 to 20 lines, stale quotes, concurrent retries, ownership and throttling |
-| Rules | 75 passed per configuration, both default and trusted, using independent emulator runs |
-| PWA and notifications | 14 and 9 passed respectively |
-| Playwright | 25 passed, one skipped in numbered suite. Additional local selection had 18 passed, four viewport skips |
-| Browser engines | Chromium, Chrome, Edge, Firefox and WebKit 27.2 storefront journeys passed including reload |
-| Visual | 63 settled pairs across responsive and admin states, matching height and 0.00% changed at tolerance 12. Includes portrait and landscape |
+| Vite and TypeScript | Firebase-only build passed |
+| Pricing, PWA and notifications | 27 pricing, 14 PWA and 9 notification tests passed. Functions build passed. Lint had five warnings in unrelated untracked tests |
+| Firestore rules | 88 passed including Spark creation, owner and role access, fee, minimum, invalid prices, multi-line totals and 20-line cart tested |
+| Playwright | 25 passed, one desktop duplicate of the mobile order test skipped |
+| Staff and guest lifecycle | Double-click created one order. Instructions, tracking, assignment, failed delivery and retry, paid delivery, rejection, cancellation and staff guards passed |
+| Catalog and settings | Real-time stock, price change, minimum, pause, resume, delivery charge and password recovery passed |
 
-The upload probe initially submitted before image processing finished. Waiting for the visible preview verified save, menu hiding and unchanged import preview. Offline order messaging, cart clearing, failed catalog script fallback and admin service worker registration passed. The WebKit retest passed the prior reload case. Emulated WebKit does not establish physical Safari behavior. Browser and emulator runs do not verify production IAM, edge CPU, real push or field INP. [Feature evidence](FEATURE_REGRESSION_CHECKLIST.md).
+A local browser probe changed a product price between the transaction read and commit. The stale submission wrote no order. Explicit confirmation saved exactly one order at the new price. The responsive check covered 15 widths from 320 to 1920 including landscape. All 63 pairs matched in height. Two initial cart comparisons differed by 166 pixels each (0.01%). Both cart captures were byte-identical on a repeat after settling. No style or asset changes.
+
+Run npm run test:rules with its own disposable demo emulator. For browser tests set CHAION_URL=http://localhost:4173 explicitly before npm run test:e2e -- "e2e/[0-9]" against a seeded demo storefront. The existing browser suite otherwise defaults to the live site. Earlier browser coverage included Chromium, Chrome, Edge, Firefox and WebKit. Physical Safari, field INP and real push remain unverified.
 
 ---
 
-## Historical record before Worker integration
+## Earlier optimization record
 
 # CHAYON release review
 

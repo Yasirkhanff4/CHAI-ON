@@ -1,16 +1,14 @@
-# Worker review release
+# Firebase Spark review release
 
-Baseline cfddbb685251743410eefccf31575e80b1e023f0 on chayon-performance-ui-polish. Prepared for review only. No main merge, production backend deployment, billing, credentials, rules or environment changes. Default direct writes still have the original pricing exposure. A branch preview alone does not enable the trusted path.
+Baseline cfddbb685251743410eefccf31575e80b1e023f0 on chayon-performance-ui-polish. The final tree uses the original Firebase Spark and Vercel setup. No new backend, credentials, paid services, package dependencies or environment settings. No production deploy or rules publication.
 
-- [Setup and architecture](CLOUDFLARE_WORKER_SETUP.md) and [coordinated release](TRUSTED_CHECKOUT_ROLLOUT.md)
-- [Security review](BACKEND_SECURITY_REVIEW.md) and [capacity](FREE_TIER_CAPACITY.md)
-- [QA](FINAL_QA_REPORT.md), [feature coverage](FEATURE_REGRESSION_CHECKLIST.md) and [performance](PERFORMANCE_REPORT.md)
+The app now rechecks every unique product and store settings inside the transaction that writes the order. Firestore retries concurrent changes. The rules in this branch enforce store pause, minimum, delivery fee, totals and bounded catalog checks. The [Firestore access-call budget](https://firebase.google.com/docs/firestore/quotas) allows ten document lookups per write. To stay within both lookup and expression budgets, one covers settings and up to three cover the first three lines. A custom client can still supply incorrect later product prices. Full server enforcement of arbitrary 20-product quotes is not claimed. Production continues to use its existing rules until a separate release.
 
-Review gates include real IAM and Google token checks, Worker CPU, trusted rules and frontend coordination, actual push delivery and device tests. Desktop targets passed. Mobile menu improved from 75 to 91. Home, menu, empty cart and filled checkout remain below 95. No layout or palette changes were made.
+See [QA](FINAL_QA_REPORT.md), [feature coverage](FEATURE_REGRESSION_CHECKLIST.md) and [performance](PERFORMANCE_REPORT.md).
 
 ---
 
-## Historical record before Worker integration
+## Earlier optimization record
 
 # CHAYON review branch
 
