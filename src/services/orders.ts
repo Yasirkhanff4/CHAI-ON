@@ -89,6 +89,11 @@ export async function placeOrder(
     throw new OrderError('VALIDATION', 'Your cart is empty. Add something from the menu before checking out.')
   }
 
+  const mode = import.meta.env.VITE_CHECKOUT_MODE
+  if ((mode && !['legacy', 'cloudflare', 'functions'].includes(mode)) ||
+      (!isFirebaseConfigured && (mode === 'cloudflare' || mode === 'functions'))) {
+    throw new OrderError('UNKNOWN', 'Online checkout is unavailable. Contact us on WhatsApp.')
+  }
   if (isFirebaseConfigured) {
     return placeOrderInFirestore(input, catalog)
   }
@@ -193,6 +198,22 @@ async function placeOrderInFirestore(
 
   const pricing = priceOrder(input.items, catalog.products, catalog.settings)
 
+  const mode = import.meta.env.VITE_CHECKOUT_MODE
+  if (mode === 'cloudflare') {
+    const user = await startGuestSession()
+    const { submitCheckout } = await import('./workerCheckout')
+    const result = await submitCheckout(user, {
+      details, items: input.items, requestKey: input.requestKey, paymentMethod: 'COD',
+      expectedTotal: pricing.total, expectedDelivery: pricing.deliveryCharge,
+      expectedPrices: pricing.items.map(line => line.unitPrice),
+    })
+    const order = mapOrder(result.orderNumber, result)
+    rememberLastOrder(order)
+    // The existing notification endpoint deduplicates by order number.
+    requestOrderNotification(order.orderNumber)
+    return order
+  }
+
   const previousNumber = readStoredRequest(input.requestKey)
   if (previousNumber) {
     const previous = await fetchOrderByNumber(previousNumber).catch(() => null)
@@ -203,7 +224,7 @@ async function placeOrderInFirestore(
   }
 
   const user = await startGuestSession()
-  if (import.meta.env.VITE_USE_TRUSTED_CHECKOUT === 'true') {
+  if (mode === 'functions' || (!mode && import.meta.env.VITE_USE_TRUSTED_CHECKOUT === 'true')) {
     const { getFunctions, httpsCallable, connectFunctionsEmulator } = await import('firebase/functions')
     const functions = getFunctions(getFirebaseAuth().app, 'asia-south1')
     if (useEmulators) connectFunctionsEmulator(functions, '127.0.0.1', 5001)

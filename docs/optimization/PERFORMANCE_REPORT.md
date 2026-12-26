@@ -1,3 +1,51 @@
+# Mobile checkout performance review
+
+Production Vite builds against isolated demo data. Compare the previous release medians below with wfinal in [measurements.json](measurements.json). wprev is a fresh single-run reference per route, including populated paths absent in the prior series. Mobile Lighthouse 13.6, Chromium 159.0.8154.6, 412 x 823 DPR 1.75, simulated 4x CPU, 150 ms RTT and 1638.4 kbps. Fresh profiles and cleared cache, three products at quantity two for filled runs. Same 12 second wait threshold. All samples retained. Five runs per final mobile state and one per desktop path.
+
+| Mobile | Prior score | Final | LCP ms | TBT ms |
+|---|---:|---:|---:|---:|
+| Home |87|89|3075 to 3057|312 to 252|
+| Menu |75|91|4667 to 2912|318 to 216|
+| Cart empty |90|93|767|317|
+| Checkout empty |77|95|2443|195|
+| Cart populated |75 single|96|771|245|
+| Checkout populated |68 single|81|2655|628|
+
+Desktop home 100 to 100 and menu 99 to 100 meet 98. Only empty checkout and filled cart reached 95 mobile. FCP below 1.8 s and CLS below 0.1 throughout final medians. Home and menu miss 2.5 s LCP and 200 ms TBT. The hero and menu Doodh Patti image, introductory text on empty routes and populated cart, and checkout delivery heading were observed LCP elements. Populated accessibility 96 reflects existing secondary text contrast. Other category scores 100. Time-limit warnings fell from 11/22 historical and 4/8 fresh reference to 0/32. This is sample evidence only.
+
+### Interpretation
+
+Sharing public snapshots in a browser worker reduces main-thread SDK work. Empty routes skip live subscriptions and order submission loads on demand. The production entry plus two preload modules is 361.80 kB raw (349.51 + 8.91 + 3.38), compared with 360.44 previously. The demo graph is 360.59 kB. Home transfer 420.81 to 420.95 kB including 198.47 kB images. The demo public worker itself is 616.65 kB raw, about 150.26 kB gzip. Lighthouse attributed only 303 transferred bytes to its script in a menu trace. Do not interpret the reported menu and populated transfer or request counts as complete bandwidth savings. Worker execution may also be absent from main-thread metrics.
+
+Separate CDP check at 390px with 4x CPU, 100 ms latency and 200 kB/s showed cold home LCP 3088 to 3112 ms, warm 792 to 748. Cold menu FCP 2552 to 2484 and LCP 4992 to 3756. Warm menu FCP 700 to 724 and LCP 1944 to 1380. React commits remained one on home and two on menu, three after adding. CPU profile observed 337/1053 entry functions used on home and 412/1098 on menu. An instrumented event sample reached 272 ms. Field INP remains unknown. Further work should profile filled checkout hydration, SDK cost and image render delay on physical mobile hardware.
+
+### Median details
+
+Times in ms. Breakdown components use observed trace timing, not simulated LCP sums. A dash indicates no separate resource.
+
+|Stage|Route|Mode|n|Range|Score|FCP|LCP|TBT|CLS|Main|kB reported|Requests|A11y|BP|SEO|TTFB|Delay|Duration|Render|Timeouts|
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| wprev | home | mobile | 1 | 80-80 | 80 | 775.7 | 3074.0 | 558 | 0 | 1981.7 | 420.81 | 14 | 100 | 100 | 100 | 185.9 | 38.7 | 38.0 | 469.4 | 0 |
+| wprev | home | desktop | 1 | 100-100 | 100 | 216.9 | 698.6 | 7 | 0.00037 | 396.6 | 443.69 | 15 | 100 | 100 | 100 | 183.1 | 65.6 | 26.1 | 380.1 | 0 |
+| wprev | menu | mobile | 1 | 53-53 | 53 | 792.6 | 5380.3 | 1583.9 | 0 | 3922.7 | 544.45 | 18 | 100 | 100 | 100 | 246.5 | 131.7 | 84.5 | 1454.8 | 0 |
+| wprev | menu | desktop | 1 | 99-99 | 99 | 219.3 | 1016.5 | 10 | 0.00039 | 600.1 | 544.45 | 18 | 100 | 100 | 100 | 179.0 | 71.1 | 28.5 | 1100.4 | 1 |
+| wprev | cart | mobile | 1 | 97-97 | 97 | 772.3 | 772.3 | 193.5 | 0.00046 | 1356.2 | 390.41 | 14 | 100 | 100 | 100 | 191.6 | - | - | 268.8 | 1 |
+| wprev | checkout | mobile | 1 | 68-68 | 68 | 769.9 | 3962.9 | 816.5 | 0 | 2497.0 | 402.45 | 18 | 100 | 100 | 100 | 184.9 | - | - | 688.4 | 1 |
+| wprev | cart-filled | mobile | 1 | 75-75 | 75 | 816.2 | 816.2 | 1450.5 | 0.0175 | 3919.1 | 430.72 | 18 | 96 | 100 | 100 | 8.5 | - | - | 611.3 | 0 |
+| wprev | checkout-filled | mobile | 1 | 68-68 | 68 | 767.5 | 3888.2 | 894.8 | 0.00918 | 2838.2 | 427.04 | 19 | 96 | 100 | 100 | 6.2 | - | - | 646.3 | 1 |
+| wfinal | home | mobile | 5 | 75-93 | 89 | 766.6 | 3057.1 | 252.0 | 0 | 1296.4 | 420.95 | 14 | 100 | 100 | 100 | 182.5 | 29.5 | 39.4 | 313.4 | 0 |
+| wfinal | home | desktop | 1 | 100-100 | 100 | 220.2 | 700.9 | 20.0 | 0.00037 | 406.6 | 443.84 | 15 | 100 | 100 | 100 | 184.2 | 68.0 | 30.0 | 377.8 | 0 |
+| wfinal | menu | mobile | 5 | 78-95 | 91 | 768.5 | 2911.9 | 216.2 | 0 | 1469.7 | 373.79 | 16 | 100 | 100 | 100 | 180.5 | 31.3 | 37.3 | 593.5 | 0 |
+| wfinal | menu | desktop | 1 | 100-100 | 100 | 224.6 | 630.5 | 4 | 0.00061 | 414.9 | 373.79 | 16 | 100 | 100 | 100 | 184.3 | 28.5 | 39.3 | 736.3 | 0 |
+| wfinal | cart | mobile | 5 | 81-95 | 93 | 766.9 | 766.9 | 316.5 | 0 | 1171.7 | 211.12 | 9 | 100 | 100 | 100 | 183.6 | - | - | 329.4 | 0 |
+| wfinal | checkout | mobile | 5 | 84-97 | 95 | 762.2 | 2442.7 | 195 | 0.0003 | 1071.8 | 218.56 | 12 | 100 | 100 | 100 | 184.0 | - | - | 547.8 | 0 |
+| wfinal | cart-filled | mobile | 5 | 90-99 | 96 | 770.6 | 770.6 | 245 | 0.00014 | 1504.9 | 267.59 | 16 | 96 | 100 | 100 | 6.5 | - | - | 354.9 | 0 |
+| wfinal | checkout-filled | mobile | 5 | 71-85 | 81 | 767.8 | 2654.7 | 627.6 | 0.00918 | 2324.9 | 251.78 | 16 | 96 | 100 | 100 | 8.5 | - | - | 726.4 | 0 |
+
+---
+
+## Historical record before Worker integration
+
 # Production performance comparison
 
 ## Review branch measurements

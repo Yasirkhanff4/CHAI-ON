@@ -1,3 +1,17 @@
+# Worker review release
+
+Baseline cfddbb685251743410eefccf31575e80b1e023f0 on chayon-performance-ui-polish. Prepared for review only. No main merge, production backend deployment, billing, credentials, rules or environment changes. Default direct writes still have the original pricing exposure. A branch preview alone does not enable the trusted path.
+
+- [Setup and architecture](CLOUDFLARE_WORKER_SETUP.md) and [coordinated release](TRUSTED_CHECKOUT_ROLLOUT.md)
+- [Security review](BACKEND_SECURITY_REVIEW.md) and [capacity](FREE_TIER_CAPACITY.md)
+- [QA](FINAL_QA_REPORT.md), [feature coverage](FEATURE_REGRESSION_CHECKLIST.md) and [performance](PERFORMANCE_REPORT.md)
+
+Review gates include real IAM and Google token checks, Worker CPU, trusted rules and frontend coordination, actual push delivery and device tests. Desktop targets passed. Mobile menu improved from 75 to 91. Home, menu, empty cart and filled checkout remain below 95. No layout or palette changes were made.
+
+---
+
+## Historical record before Worker integration
+
 # CHAYON review branch
 
 The branch is ready for review. Mobile performance remains below acceptance. No merge, manual deployment or production Firebase change is part of this review.

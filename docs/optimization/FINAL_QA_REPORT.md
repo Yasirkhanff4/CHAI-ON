@@ -1,3 +1,27 @@
+# Free-tier checkout QA
+
+All mutation tests used synthetic data on loopback. See [commands](CLOUDFLARE_WORKER_SETUP.md).
+
+| Check | Observed result |
+|---|---|
+| Frontend | Normal production and Cloudflare emulator builds including TypeScript passed |
+| Worker | Type check and Wrangler dry run passed, 72.01 KiB bundled and 19.45 KiB gzip |
+| Legacy Functions | Build and 27 pricing/business cases passed |
+| Oxlint | Zero errors, five warnings in unrelated untracked full suite |
+| Worker unit | 27 passed including signed JWTs, OAuth cache, invalid claims, quote validation, conflict, quota and timeout handling |
+| Local Wrangler integration | Three suites passed including guest and email users, 1 to 20 lines, stale quotes, concurrent retries, ownership and throttling |
+| Rules | 75 passed per configuration, both default and trusted, using independent emulator runs |
+| PWA and notifications | 14 and 9 passed respectively |
+| Playwright | 25 passed, one skipped in numbered suite. Additional local selection had 18 passed, four viewport skips |
+| Browser engines | Chromium, Chrome, Edge, Firefox and WebKit 27.2 storefront journeys passed including reload |
+| Visual | 63 settled pairs across responsive and admin states, matching height and 0.00% changed at tolerance 12. Includes portrait and landscape |
+
+The upload probe initially submitted before image processing finished. Waiting for the visible preview verified save, menu hiding and unchanged import preview. Offline order messaging, cart clearing, failed catalog script fallback and admin service worker registration passed. The WebKit retest passed the prior reload case. Emulated WebKit does not establish physical Safari behavior. Browser and emulator runs do not verify production IAM, edge CPU, real push or field INP. [Feature evidence](FEATURE_REGRESSION_CHECKLIST.md).
+
+---
+
+## Historical record before Worker integration
+
 # CHAYON release review
 
 ## Review candidate

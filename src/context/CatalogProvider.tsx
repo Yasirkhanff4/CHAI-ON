@@ -1,3 +1,4 @@
+import { liveStore } from '@/services/liveStore'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { CatalogContext } from '@/context/catalogContext'
@@ -35,7 +36,7 @@ export function CatalogProvider({ children, enabled }: CatalogProviderProps) {
       }
     }
 
-    void import('@/services/catalog')
+    void (liveStore() ?? import('@/services/catalog'))
       .then(({ subscribeProducts }) => {
         if (disposed) return
         unsubscribe = subscribeProducts(

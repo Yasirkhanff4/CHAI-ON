@@ -1,3 +1,14 @@
+# Free-tier checkout and mobile improvements
+
+- Added isolated Cloudflare checkout, test entry, signed-token tests and atomic Firestore REST transactions. Shared pure business logic with the existing callable.
+- Added explicit client mode, quote confirmation, retry handling and optional trusted rules config. Kept current deployment defaults.
+- Moved public live subscriptions to a browser worker with existing SDK fallback. Avoid subscriptions on empty cart and checkout. Load order submission on demand.
+- Preserved assets, styling and existing administrator, tracking, PWA and notification workflows. See [QA](FINAL_QA_REPORT.md) and [measurements](PERFORMANCE_REPORT.md).
+
+---
+
+## Historical record before Worker integration
+
 # File inventory and rollback
 
 Review branch work on chayon-performance-ui-polish. No tracked files removed. The two original untracked paths are excluded. Temporary local test tools, secondary builds, logs and captures are under [output](../../output/), ignored by Git. No environment file, lockfile or application dependency changes.

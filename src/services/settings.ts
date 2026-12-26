@@ -3,26 +3,10 @@ import { DEFAULT_STORE_SETTINGS } from '@/data/settings'
 import type { StoreSettings } from '@/data/settings'
 import { getDb, isFirebaseConfigured } from '@/lib/firebase/config'
 
+import { mapSettings } from './publicData'
+export { mapSettings } from './publicData'
+
 export const SETTINGS_DOC_PATH = 'settings/store'
-
-export function mapSettings(data: Record<string, unknown>): StoreSettings {
-  const deliveryCharge = Number(data.deliveryCharge)
-  const minimumOrder = Number(data.minimumOrder)
-
-  return {
-    businessName: String(data.businessName ?? DEFAULT_STORE_SETTINGS.businessName),
-    contactPhone: String(data.contactPhone ?? DEFAULT_STORE_SETTINGS.contactPhone),
-    deliveryCharge: Number.isFinite(deliveryCharge)
-      ? Math.max(0, Math.trunc(deliveryCharge))
-      : DEFAULT_STORE_SETTINGS.deliveryCharge,
-    minimumOrder: Number.isFinite(minimumOrder)
-      ? Math.max(0, Math.trunc(minimumOrder))
-      : DEFAULT_STORE_SETTINGS.minimumOrder,
-    openingTime: String(data.openingTime ?? DEFAULT_STORE_SETTINGS.openingTime),
-    closingTime: String(data.closingTime ?? DEFAULT_STORE_SETTINGS.closingTime),
-    isOrderingOpen: data.isOrderingOpen !== false,
-  }
-}
 
 /** Live storefront settings; falls back to launch defaults if unavailable. */
 export function subscribeSettings(

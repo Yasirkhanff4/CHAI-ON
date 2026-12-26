@@ -42,13 +42,14 @@ function Storefront() {
   const [started, setStarted] = useState(() => {
     try {
       const saved = localStorage.getItem(CART_STORAGE_KEY)
-      return pathname !== '/' || Boolean(saved && saved !== '[]')
+      return !['/', '/cart', '/checkout'].includes(pathname) || Boolean(saved && saved !== '[]')
     } catch {
       return true
     }
   })
   useEffect(() => {
     if (started) return
+    if (pathname === '/cart' || pathname === '/checkout') return
     const preview = document.getElementById('menu-preview')
     const start = () => setStarted(true)
     if (pathname !== '/' || !preview || !('IntersectionObserver' in window)) {
@@ -62,7 +63,7 @@ function Storefront() {
     return () => observer.disconnect()
   }, [started, pathname])
 
-  const enabled = started || pathname !== '/'
+  const enabled = started || !['/', '/cart', '/checkout'].includes(pathname)
   return (
     <SettingsProvider enabled={enabled}>
       <CatalogProvider enabled={enabled}>

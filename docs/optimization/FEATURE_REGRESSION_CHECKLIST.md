@@ -1,3 +1,21 @@
+# Worker change verification
+
+| Area | Current evidence |
+|---|---|
+| Storefront and menu | Browser navigation, reload, catalog fallback, visibility and live stock changes passed |
+| Cart | Options, quantity, persistence, clearing, populated renders and offline state passed |
+| Checkout | Browser guest creation, double click, changed prices, minimum, hours, charge, duplicate and owner checks passed across browser and backend tests |
+| Staff | Search, filters, image upload, hidden product, unchanged import preview, price, availability, settings, pause and resume passed |
+| Fulfillment | Tracking, assignment, delivery failure and retry, payment, rejection, cancellation and role checks exercised with synthetic data |
+| Admin PWA | Manifest, service worker registration and automated notification tests passed |
+| Pending | Physical iOS, real push, production identity, IAM and capacity require separate verification |
+
+Prior checklist counts below refer to the earlier release only. [New test details](FINAL_QA_REPORT.md).
+
+---
+
+## Historical record before Worker integration
+
 # Functional regression checklist
 
 112 grouped functional checks. 107 PASS, 0 FAIL, 4 BLOCKED, 1 NOT TESTED. Previous totals were 104, 0, 3 and 5. These are capability checks, not a count of test cases. A PASS applies only to the scope named. Baseline FAIL on WhatsApp was a test fixture issue. Initial mobile page checks also logged a blocked popup-loader request, tracked separately in the QA report. Unchanged rules were tested against an isolated emulator.

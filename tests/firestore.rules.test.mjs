@@ -33,14 +33,17 @@ const ADMIN = 'admin-uid'
 const SUPER_ADMIN = 'super-admin-uid'
 const DELIVERY = 'delivery-uid'
 
-const deployedSource = readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8')
-// Exercise the proposed callable-only policy in memory. The checked-in Spark
+const deployedSource = readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8').replaceAll('\r\n', '\n')
+// Exercise the separate Worker policy. The checked-in Spark
 // rules remain the default until both backend and frontend are rolled out.
 const trusted = process.env.TEST_TRUSTED_CHECKOUT === 'true'
 const rules = trusted
-  ? deployedSource.replace('allow create: if isSignedIn() && isNewOrder(orderNumber);', 'allow create: if false;')
+  ? readFileSync(new URL('../firestore.trusted.rules', import.meta.url), 'utf8').replaceAll('\r\n', '\n')
   : deployedSource
-if (trusted && rules === deployedSource) throw new Error('Recheck the cutover against current rules')
+if (trusted && rules.replace('// Only the IAM-authorized Worker can create orders after cutover.\n      allow create: if false;',
+  'allow create: if isSignedIn() && isNewOrder(orderNumber);') !== deployedSource) {
+  throw new Error('Trusted rules must differ only at order creation')
+}
 const assertCreation = trusted ? assertFails : assertSucceeds
 const port = Number(process.env.FIRESTORE_EMULATOR_HOST?.split(':').pop() || 8080)
 

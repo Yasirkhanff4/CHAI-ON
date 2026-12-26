@@ -1,3 +1,4 @@
+import { liveStore } from '@/services/liveStore'
 import { useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { SettingsContext } from '@/context/settingsContext'
@@ -27,7 +28,7 @@ export function SettingsProvider({ children, enabled }: SettingsProviderProps) {
       }
     }
 
-    void import('@/services/settings')
+    void (liveStore() ?? import('@/services/settings'))
       .then(({ subscribeSettings }) => {
         if (disposed) return
         unsubscribe = subscribeSettings(

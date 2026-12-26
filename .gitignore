@@ -43,3 +43,9 @@ playwright-report
 *.njsproj
 *.sln
 *.sw?
+
+# Cloudflare local credentials and build state
+.dev.vars*
+!.dev.vars.example
+.wrangler/
+workers/checkout/wrangler.release.jsonc

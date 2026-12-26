@@ -2,7 +2,8 @@ import { collection, doc, getDoc, getDocs, onSnapshot, query, setDoc, where } fr
 import { serverTimestamp } from 'firebase/firestore'
 import { getDb, isFirebaseConfigured } from '@/lib/firebase/config'
 import { featuredProducts } from '@/data/menu'
-import { safeImageSrc } from '@/lib/productImage'
+import { mapProduct, sortProducts } from './publicData'
+export { mapProduct } from './publicData'
 import type { Product } from '@/types'
 
 export const PRODUCT_FIELDS = [
@@ -16,33 +17,6 @@ export const PRODUCT_FIELDS = [
   'isActive',
   'sortOrder',
 ] as const
-
-function toNumber(value: unknown, fallback: number): number {
-  const parsed = Number(value)
-  return Number.isFinite(parsed) ? Math.trunc(parsed) : fallback
-}
-
-export function mapProduct(id: string, data: Record<string, unknown>): Product {
-  return {
-    id,
-    name: String(data.name ?? 'Tea'),
-    description: String(data.description ?? ''),
-    price: Math.max(0, toNumber(data.price, 0)),
-    // Accepts /images/…, an https url or an uploaded image data url only.
-    imageUrl: safeImageSrc(typeof data.imageUrl === 'string' ? data.imageUrl : null),
-    imagePosition: typeof data.imagePosition === 'string' ? data.imagePosition : undefined,
-    badge: typeof data.badge === 'string' && data.badge ? data.badge : undefined,
-    isAvailable: data.isAvailable !== false,
-    isActive: data.isActive !== false,
-    sortOrder: toNumber(data.sortOrder, 999),
-  }
-}
-
-function sortProducts(products: Product[]): Product[] {
-  return [...products].sort(
-    (a, b) => (a.sortOrder ?? 999) - (b.sortOrder ?? 999) || a.name.localeCompare(b.name),
-  )
-}
 
 /**
  * Live public catalog. Only products flagged `isActive` may be read by
