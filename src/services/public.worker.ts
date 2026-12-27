@@ -1,5 +1,6 @@
 import { initializeApp } from 'firebase/app'
 import { collection, connectFirestoreEmulator, doc, getFirestore, onSnapshot, query, where } from 'firebase/firestore'
+import { DEFAULT_STORE_SETTINGS } from '@/data/settings'
 import { firebaseConfig, useEmulators } from '@/lib/firebase/environment'
 import { mapProduct, mapSettings, sortProducts } from './publicData'
 
@@ -16,6 +17,5 @@ onSnapshot(products, options, snapshot => {
 }, fail)
 onSnapshot(doc(db, 'settings/store'), options, snapshot => {
   if (snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites) return
-  if (!snapshot.exists()) return fail()
-  self.postMessage({ settings: mapSettings(snapshot.data()) })
+  self.postMessage({ settings: snapshot.exists() ? mapSettings(snapshot.data()) : DEFAULT_STORE_SETTINGS })
 }, fail)

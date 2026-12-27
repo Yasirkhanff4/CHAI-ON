@@ -25,7 +25,7 @@ export function subscribeSettings(
       }
       if (snapshot.metadata.hasPendingWrites) return
       if (!snapshot.exists()) {
-        onError(new Error('Missing store settings'))
+        onSettings(DEFAULT_STORE_SETTINGS)
         return
       }
       onSettings(mapSettings(snapshot.data() as Record<string, unknown>))

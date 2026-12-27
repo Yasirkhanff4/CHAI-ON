@@ -371,6 +371,23 @@ for (const [reason, overrides] of [
   await check('rejects ' + reason, () => assertFails(createQuote(overrides)))
 }
 const storeRef = doc(admin, 'settings', 'store')
+await testEnv.withSecurityRulesDisabled(async context => {
+  const ref = doc(context.firestore(), 'settings', 'store')
+  const saved = (await getDoc(ref)).data()
+  await deleteDoc(ref)
+  try {
+    await check('launch defaults reject a nonzero delivery charge', () => assertFails(createQuote({})))
+    await check('launch defaults still reject stale prices', () => assertFails(createQuote({
+      items: [{ ...sample, unitPrice: 1, lineTotal: 2 }], subtotal: 2, deliveryCharge: 0, total: 2,
+    })))
+    const number = 'CO-260101-ZZ10'
+    await check('launch defaults allow anonymous checkout with zero delivery', () =>
+      assertCreation(setDoc(doc(anonymous, 'orders', number),
+        orderPayload(number, 'anonymous-uid', { deliveryCharge: 0, total: 300 }))))
+  } finally {
+    await setDoc(ref, saved)
+  }
+})
 await updateDoc(storeRef, { minimumOrder: 301 })
 await check('rejects below minimum', () => assertFails(createQuote({})))
 await updateDoc(storeRef, { minimumOrder: 0, isOrderingOpen: false })

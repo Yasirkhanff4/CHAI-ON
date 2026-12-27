@@ -87,7 +87,10 @@ service cloud.firestore {
      * order, or charged to another account.
      */
     function validStoreQuote(data) {
-      let store = get(/databases/$(database)/documents/settings/store).data;
+      let path = /databases/$(database)/documents/settings/store;
+      // Same launch settings as the existing shop until an admin saves them.
+      let store = exists(path) ? get(path).data
+        : { 'isOrderingOpen': true, 'minimumOrder': 0, 'deliveryCharge': 0 };
       return store.isOrderingOpen == true
         && store.minimumOrder is int && store.minimumOrder >= 0
         && data.subtotal >= store.minimumOrder

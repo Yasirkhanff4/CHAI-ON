@@ -29,7 +29,7 @@ import { mapSettings } from '@/services/settings'
 import { mapProduct } from '@/services/catalog'
 import { useEmulators } from '@/lib/firebase/environment'
 import { toE164 } from '@/lib/phone'
-import type { StoreSettings } from '@/data/settings'
+import { DEFAULT_STORE_SETTINGS, type StoreSettings } from '@/data/settings'
 import type { Product, SugarLevel, TeaStrength } from '@/types'
 import type { CustomerDetails, Order, OrderSubmissionItem } from '@/types/order'
 
@@ -306,7 +306,9 @@ async function validateQuote(
     transaction.get(doc(db, 'settings/store')),
     Promise.all(ids.map(id => transaction.get(doc(db, 'products', id)))),
   ])
-  const raw = store.data()
+  // A successful transaction read can confirm that the shop still uses its
+  // launch defaults. Failed reads must reject checkout instead.
+  const raw = store.exists() ? store.data() : { ...DEFAULT_STORE_SETTINGS }
   const validClock = (value: unknown) => typeof value === 'string' && /^([01]?\d|2[0-3]):[0-5]\d$/.test(value)
   if (!raw || raw.isOrderingOpen !== true || !validClock(raw.openingTime) || !validClock(raw.closingTime) ||
       !Number.isSafeInteger(raw.deliveryCharge) || raw.deliveryCharge < 0 ||
