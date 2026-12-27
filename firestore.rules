@@ -86,6 +86,61 @@ service cloud.firestore {
      * pinned here so the document cannot be forged into a paid or delivered
      * order, or charged to another account.
      */
+    function validStoreQuote(data) {
+      let path = /databases/$(database)/documents/settings/store;
+      // Same launch settings as the existing shop until an admin saves them.
+      let store = exists(path) ? get(path).data
+        : { 'isOrderingOpen': true, 'minimumOrder': 0, 'deliveryCharge': 0 };
+      return store.isOrderingOpen == true
+        && store.minimumOrder is int && store.minimumOrder >= 0
+        && data.subtotal >= store.minimumOrder
+        && store.deliveryCharge is int && data.deliveryCharge == store.deliveryCharge;
+    }
+
+    // One rules lookup is reserved for settings. Check up to three catalog
+    // documents here. The storefront transaction rechecks every product.
+    function matchesProduct(line) {
+      let product = get(/databases/$(database)/documents/products/$(line.productId)).data;
+      return product.isActive == true && product.isAvailable == true
+        && line.name == product.name && line.unitPrice == product.price;
+    }
+
+    // Invalid lines exceed the allowed subtotal. Keep the remaining lines
+    // within the rules expression budget while summing all 20 line totals.
+    function checkedCost(line) {
+      let qty = line.quantity;
+      let price = line.unitPrice;
+      return qty is int && qty >= 1 && qty <= 20 && price is int && price >= 0
+        && line.lineTotal == price * qty && matchesProduct(line) ? line.lineTotal : 1000001;
+    }
+
+    function validSubtotal(data) {
+      let items = data.items;
+      let n = items.size();
+      return data.itemCount >= items[0].quantity + n - 1
+        && (n > 1 || data.itemCount == items[0].quantity)
+        && data.subtotal == checkedCost(items[0])
+        + (n > 1 ? checkedCost(items[1]) : 0)
+        + (n > 2 ? checkedCost(items[2]) : 0)
+        + (n > 3 ? math.abs(items[3].lineTotal) : 0)
+        + (n > 4 ? math.abs(items[4].lineTotal) : 0)
+        + (n > 5 ? math.abs(items[5].lineTotal) : 0)
+        + (n > 6 ? math.abs(items[6].lineTotal) : 0)
+        + (n > 7 ? math.abs(items[7].lineTotal) : 0)
+        + (n > 8 ? math.abs(items[8].lineTotal) : 0)
+        + (n > 9 ? math.abs(items[9].lineTotal) : 0)
+        + (n > 10 ? math.abs(items[10].lineTotal) : 0)
+        + (n > 11 ? math.abs(items[11].lineTotal) : 0)
+        + (n > 12 ? math.abs(items[12].lineTotal) : 0)
+        + (n > 13 ? math.abs(items[13].lineTotal) : 0)
+        + (n > 14 ? math.abs(items[14].lineTotal) : 0)
+        + (n > 15 ? math.abs(items[15].lineTotal) : 0)
+        + (n > 16 ? math.abs(items[16].lineTotal) : 0)
+        + (n > 17 ? math.abs(items[17].lineTotal) : 0)
+        + (n > 18 ? math.abs(items[18].lineTotal) : 0)
+        + (n > 19 ? math.abs(items[19].lineTotal) : 0);
+    }
+
     function isNewOrder(orderNumber) {
       let data = request.resource.data;
       return data.keys().hasOnly(orderCreateKeys())
@@ -116,18 +171,11 @@ service cloud.firestore {
         && data.items[0].name is string
         && data.items[0].name.size() > 0
         && data.items[0].name.size() <= 80
-        && data.items[0].quantity is int
-        && data.items[0].quantity >= 1
-        && data.items[0].quantity <= 20
-        && data.items[0].unitPrice is number
-        && data.items[0].unitPrice >= 0
-        && data.items[0].lineTotal is number
-        && data.items[0].lineTotal >= 0
         && data.itemCount is int
         && data.itemCount >= 1
         && data.itemCount <= 400
         && data.subtotal is int
-        && data.subtotal >= 0
+        && data.subtotal > 0
         && data.subtotal <= 1000000
         && data.deliveryCharge is int
         && data.deliveryCharge >= 0
@@ -135,6 +183,8 @@ service cloud.firestore {
         && data.total is int
         && data.total > 0
         && data.total == data.subtotal + data.deliveryCharge
+        && validStoreQuote(data)
+        && validSubtotal(data)
         && data.paymentMethod == 'COD'
         && data.paymentStatus == 'UNPAID'
         && data.orderStatus == 'NEW'

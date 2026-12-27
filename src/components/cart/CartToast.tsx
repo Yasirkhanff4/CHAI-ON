@@ -10,11 +10,11 @@ export function CartToast() {
     <div
       role="status"
       aria-live="polite"
-      className="pointer-events-none fixed inset-x-0 bottom-5 z-50 flex justify-center px-4"
+      className="pointer-events-none fixed inset-x-0 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-50 flex justify-center px-4"
     >
       <div
         key={notice.id}
-        className="pointer-events-auto flex w-full max-w-sm animate-[toast-in_0.25s_ease-out] items-start gap-3 rounded-xl bg-brand-brown px-4 py-3.5 text-off-white shadow-lift"
+        className="pointer-events-auto flex w-full max-w-sm animate-[toast-in_0.16s_ease-out] items-start gap-3 rounded-xl bg-brand-brown px-4 py-3.5 text-off-white shadow-lift"
       >
         <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-soft-pink" aria-hidden="true" />
         <p className="flex-1 text-[13px] leading-relaxed">{notice.message}</p>

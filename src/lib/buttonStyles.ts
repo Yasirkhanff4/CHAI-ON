@@ -2,7 +2,7 @@ export type ButtonVariant = 'primary' | 'secondary' | 'light' | 'gold' | 'ghost'
 export type ButtonSize = 'sm' | 'md' | 'lg'
 
 const base =
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl font-semibold transition duration-200 ease-smooth active:translate-y-px disabled:pointer-events-none disabled:opacity-50'
+  'inline-flex min-h-11 items-center justify-center gap-2 rounded-xl font-semibold transition duration-150 ease-smooth active:translate-y-px disabled:pointer-events-none disabled:opacity-50'
 
 const variants: Record<ButtonVariant, string> = {
   primary:

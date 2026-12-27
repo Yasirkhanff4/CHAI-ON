@@ -51,7 +51,11 @@ export function AdminDashboardPage() {
     )
   }, [profile])
 
-  const today = karachiDay.format(new Date())
+  const [today, setToday] = useState(() => karachiDay.format(new Date()))
+  useEffect(() => {
+    const timer = window.setInterval(() => setToday(karachiDay.format(new Date())), 60000)
+    return () => window.clearInterval(timer)
+  }, [])
   const todaysOrders = orders.filter((order) => isToday(order.createdAt, today))
   const pending = orders.filter((order) => ACTIVE_STATUSES.includes(order.orderStatus))
   const completedToday = todaysOrders.filter((order) => order.orderStatus === 'DELIVERED')

@@ -108,6 +108,7 @@ export function NewOrderAlerts() {
       )}
       <button
         type="button"
+        aria-label={soundOn ? 'Sound on' : 'Enable sound'}
         onClick={() => void enableSound()}
         disabled={soundOn}
         className="inline-flex h-9 items-center gap-1.5 rounded-full border border-off-white/20 px-3 text-[12px] font-medium text-cream transition hover:bg-off-white/10 disabled:opacity-70"

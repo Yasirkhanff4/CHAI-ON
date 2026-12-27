@@ -26,7 +26,7 @@ type FormFieldProps = {
 
 const controlClasses = [
   'w-full rounded-control border bg-off-white px-4 text-base text-brand-brown',
-  'placeholder:text-brand-brown/35 transition duration-200 ease-smooth',
+  'placeholder:text-brand-brown/80 transition duration-150 ease-smooth',
   'hover:border-brand-brown/25 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-red',
 ].join(' ')
 
@@ -76,7 +76,7 @@ export function FormField({
           )}
         </span>
         {!required && (
-          <span className="text-[12px] font-normal text-brand-brown/50">Optional</span>
+          <span className="text-[12px] font-normal text-brand-brown/80">Optional</span>
         )}
       </label>
 
@@ -117,7 +117,7 @@ export function FormField({
       )}
 
       {hint && !error && (
-        <p id={hintId} className="mt-1.5 text-[12px] leading-relaxed text-brand-brown/60">
+        <p id={hintId} className="mt-1.5 text-[12px] leading-relaxed text-brand-brown/80">
           {hint}
         </p>
       )}

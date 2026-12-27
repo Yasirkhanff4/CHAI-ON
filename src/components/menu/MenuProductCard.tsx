@@ -18,13 +18,14 @@ import { ProductImage } from '@/components/ui/ProductImage'
 import type { Product, SugarLevel, TeaStrength } from '@/types'
 
 type MenuProductCardProps = {
+  priority: boolean
   product: Product
 }
 
 const optionChipClass =
-  'flex min-h-11 items-center justify-center rounded-full border border-brand-brown/10 bg-cream/80 px-2 text-[12.5px] font-medium text-brand-brown/70 transition duration-200 ease-smooth peer-checked:border-brand-red peer-checked:bg-brand-red peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand-red peer-disabled:opacity-50'
+  'flex min-h-11 items-center justify-center rounded-full border border-brand-brown/10 bg-cream/80 px-1 sm:px-2 text-[12.5px] font-medium text-brand-brown/80 transition duration-150 ease-smooth peer-checked:border-brand-red peer-checked:bg-brand-red peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand-red peer-disabled:opacity-50'
 
-export function MenuProductCard({ product }: MenuProductCardProps) {
+export function MenuProductCard({ product, priority }: MenuProductCardProps) {
   const { addItem } = useCart()
   const [sugar, setSugar] = useState<SugarLevel>(defaultSugar)
   const [strength, setStrength] = useState<TeaStrength>(defaultStrength)
@@ -45,16 +46,18 @@ export function MenuProductCard({ product }: MenuProductCardProps) {
     <article className="group flex h-full flex-col rounded-card bg-off-white p-2 shadow-card">
       <div className="relative overflow-hidden rounded-[0.95rem] bg-cream">
         <ProductImage
+          sizes="(min-width: 1280px) 572px, (min-width: 768px) 45vw, calc(100vw - 56px)"
           src={product.imageUrl}
           alt={product.name}
           width={1000}
           height={750}
-          loading="lazy"
-          className="aspect-[16/10] w-full object-cover transition duration-500 ease-smooth group-hover:scale-[1.02]"
+          loading={priority ? 'eager' : 'lazy'}
+          fetchPriority={priority ? 'high' : 'auto'}
+          className="aspect-[16/10] w-full object-cover transition duration-150 ease-smooth group-hover:scale-[1.02]"
           style={{ objectPosition: product.imagePosition ?? 'center' }}
         />
         {product.badge && product.isAvailable && (
-          <span className="absolute left-3 top-3 rounded-full bg-off-white/90 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.1em] text-brand-brown/70 backdrop-blur-sm">
+          <span className="absolute left-3 top-3 rounded-full bg-off-white/90 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.1em] text-brand-brown/80 backdrop-blur-sm">
             {product.badge}
           </span>
         )}
@@ -75,7 +78,7 @@ export function MenuProductCard({ product }: MenuProductCardProps) {
           </p>
         </div>
         {product.description && (
-          <p className="mt-1.5 text-[13px] leading-relaxed text-brand-brown/60">
+          <p className="mt-1.5 text-[13px] leading-relaxed text-brand-brown/80">
             {product.description}
           </p>
         )}
@@ -84,7 +87,7 @@ export function MenuProductCard({ product }: MenuProductCardProps) {
           {customizable && (
             <>
               <fieldset>
-                <legend className="text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-brown/45">
+                <legend className="text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-brown/80">
                   Sugar
                 </legend>
                 <div className="mt-2 grid grid-cols-4 gap-1.5">
@@ -108,7 +111,7 @@ export function MenuProductCard({ product }: MenuProductCardProps) {
               </fieldset>
 
               <fieldset>
-                <legend className="text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-brown/45">
+                <legend className="text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-brown/80">
                   Strength
                 </legend>
                 <div className="mt-2 grid grid-cols-3 gap-1.5">
@@ -141,10 +144,10 @@ export function MenuProductCard({ product }: MenuProductCardProps) {
             <button
               type="submit"
               disabled={!product.isAvailable}
-              className={buttonClasses('primary', 'md', 'min-w-0 flex-1')}
+              className={buttonClasses('primary', 'md', product.isAvailable ? 'min-w-0 flex-1' : 'min-w-36 flex-1')}
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
-              <span className="truncate">{product.isAvailable ? 'Add' : 'Unavailable'}</span>
+              <span className="break-words">{product.isAvailable ? 'Add' : 'Unavailable'}</span>
             </button>
           </div>
         </form>

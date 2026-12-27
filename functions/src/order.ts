@@ -123,7 +123,7 @@ export function normalizeSubmittedItems(input: unknown): SubmittedItem[] {
     const raw = (entry ?? {}) as Record<string, unknown>
     return {
       productId: normalizeText(raw.productId),
-      quantity: Number(raw.quantity),
+      quantity: typeof raw.quantity === 'number' ? raw.quantity : NaN,
       sugar: String(raw.sugar ?? ''),
       strength: String(raw.strength ?? ''),
     }
@@ -148,13 +148,13 @@ export function priceItems(
   for (const item of items) {
     const product = products.get(item.productId)
 
-    if (!product || product.isAvailable === false || product.isActive === false) {
+    if (!product || product.isAvailable !== true || product.isActive !== true) {
       unavailable.push(product?.name ?? 'An item in your cart')
       continue
     }
 
-    const price = Number(product.price)
-    if (!Number.isFinite(price) || price < 0) {
+    const price = product.price
+    if (typeof price !== 'number' || !Number.isSafeInteger(price) || price < 0 || price > 100000) {
       unavailable.push(product.name ?? 'An item in your cart')
       continue
     }

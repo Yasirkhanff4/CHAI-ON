@@ -1,7 +1,19 @@
-import { featuredProducts } from '@/data/menu'
+import { safeImageSrc } from '@/lib/productImage'
 import { orderSettings } from '@/data/site'
 import { STRENGTH_LEVELS, SUGAR_LEVELS } from '@/types'
 import type { CartItem, CartTotals, Product, SugarLevel, TeaStrength } from '@/types'
+
+// Delivery instructions belong to the whole order. Keep drafts in this tab only.
+export function deliveryNote(value?: string): string {
+  const key = 'chai-on:delivery-note:v1'
+  try {
+    if (value === '') sessionStorage.removeItem(key)
+    else if (value !== undefined) sessionStorage.setItem(key, value)
+    return sessionStorage.getItem(key)?.slice(0, 300) ?? ''
+  } catch {
+    return ''
+  }
+}
 
 export const CART_STORAGE_KEY = 'chai-on:cart:v1'
 
@@ -44,7 +56,7 @@ export function calculateCartTotals(
 ): CartTotals {
   const subtotal = items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0)
   const itemCount = items.reduce((sum, item) => sum + item.quantity, 0)
-  const flatDelivery = items.length > 0 ? Math.max(0, Math.trunc(deliveryCharge)) : 0
+  const flatDelivery = subtotal > 0 ? Math.max(0, Math.trunc(deliveryCharge)) : 0
 
   return {
     subtotal,
@@ -59,7 +71,7 @@ export function calculateCartTotals(
  * unknown/unavailable products are dropped and prices are refreshed from the
  * product data so a stale cart can never show an outdated price.
  */
-export function readStoredCart(products: Product[] = featuredProducts): CartItem[] {
+export function readStoredCart(products: Product[] | null): CartItem[] {
   if (typeof window === 'undefined') return []
 
   try {
@@ -69,7 +81,7 @@ export function readStoredCart(products: Product[] = featuredProducts): CartItem
     const parsed: unknown = JSON.parse(raw)
     if (!Array.isArray(parsed)) return []
 
-    const catalog = new Map(products.map((product) => [product.id, product]))
+    const catalog = new Map(products?.map((product) => [product.id, product]))
     const merged = new Map<string, CartItem>()
 
     for (const entry of parsed) {
@@ -77,8 +89,18 @@ export function readStoredCart(products: Product[] = featuredProducts): CartItem
 
       const record = entry as Record<string, unknown>
       const productId = typeof record.productId === 'string' ? record.productId : ''
-      const product = catalog.get(productId)
-      if (!product || !product.isAvailable) continue
+      if (!productId || productId.includes('/')) continue
+      // A pending snapshot is display-only. Never use it for order pricing.
+      const product = products ? catalog.get(productId) : {
+        id: productId,
+        name: typeof record.name === 'string' ? record.name : productId,
+        imageUrl: safeImageSrc(typeof record.imageUrl === 'string' ? record.imageUrl : null),
+        price: typeof record.unitPrice === 'number' && Number.isSafeInteger(record.unitPrice)
+          ? Math.max(0, record.unitPrice) : 0,
+        isAvailable: true,
+        isActive: true,
+      }
+      if (!product || !product.isAvailable || product.isActive === false) continue
 
       const sugar = record.sugar
       const strength = record.strength
@@ -129,7 +151,11 @@ export function writeStoredCart(items: CartItem[]): void {
   if (typeof window === 'undefined') return
 
   try {
-    window.localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(items))
+    window.localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(items.map(item => ({
+      ...item,
+      // Uploaded photos can exceed localStorage limits and are restored live.
+      imageUrl: item.imageUrl?.startsWith('data:') ? undefined : item.imageUrl,
+    }))))
   } catch {
     // Storage can be unavailable (private mode / quota).
     // The cart still works for the current session.

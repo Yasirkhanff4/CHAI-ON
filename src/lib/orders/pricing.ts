@@ -26,8 +26,7 @@ export type OrderPricing = {
  *
  * The client sends only product id, quantity, sugar and strength. Names and
  * prices always come from the catalog (Firestore when configured), so a
- * tampered cart cannot change what the customer is charged. The authoritative
- * version of this logic runs inside the createOrder Cloud Function.
+ * saved price is ignored. Only the callable checkout enforces this server-side.
  */
 export function priceOrder(
   items: OrderSubmissionItem[],
@@ -115,6 +114,13 @@ export function priceOrder(
   const itemCount = lines.reduce((sum, line) => sum + line.quantity, 0)
   const deliveryCharge =
     subtotal > 0 ? Math.max(0, Math.trunc(settings.deliveryCharge)) : 0
+
+  if (!Number.isSafeInteger(subtotal) || subtotal <= 0 || subtotal > 1000000 ||
+      !Number.isSafeInteger(settings.deliveryCharge) || settings.deliveryCharge < 0 ||
+      settings.deliveryCharge > 10000 || !Number.isSafeInteger(settings.minimumOrder) ||
+      settings.minimumOrder < 0) {
+    throw new OrderError('VALIDATION', 'Unable to confirm this total. Review your cart and retry.')
+  }
 
   if (subtotal < settings.minimumOrder) {
     throw new OrderError(

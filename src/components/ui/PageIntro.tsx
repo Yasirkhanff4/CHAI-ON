@@ -21,7 +21,7 @@ export function PageIntro({ eyebrow, title, description, children }: PageIntroPr
           {title}
         </h1>
         {description && (
-          <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-brand-brown/70">
+          <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-brand-brown/80">
             {description}
           </p>
         )}

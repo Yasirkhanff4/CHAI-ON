@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { X } from 'lucide-react'
 import { FormField } from '@/components/ui/FormField'
@@ -70,6 +70,7 @@ function validate(details: WhatsAppDeliveryDetails): FieldErrors {
  * Details saved from an earlier order are prefilled but stay editable.
  */
 export function DeliveryDetailsDialog({ onClose }: DeliveryDetailsDialogProps) {
+  const dialog = useRef<HTMLDialogElement>(null)
   const { items, totals } = useCart()
   const [details, setDetails] = useState<WhatsAppDeliveryDetails>(
     () => readSavedCustomerDetails() ?? EMPTY_DETAILS,
@@ -78,18 +79,17 @@ export function DeliveryDetailsDialog({ onClose }: DeliveryDetailsDialogProps) {
 
   const hasValues = FIELDS.some((field) => details[field.key].trim() !== '')
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    const modal = dialog.current!
+    const overflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    modal.showModal()
     document.getElementById('wa-order-name')?.focus()
-  }, [])
-
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose()
+    return () => {
+      modal.close()
+      document.body.style.overflow = overflow
     }
-
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [onClose])
+  }, [])
 
   const updateField = (key: FieldKey) => (value: string) => {
     setDetails((current) => ({ ...current, [key]: value }))
@@ -117,6 +117,8 @@ export function DeliveryDetailsDialog({ onClose }: DeliveryDetailsDialogProps) {
     const nextErrors = validate(details)
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors)
+      const invalid = FIELDS.find(field => nextErrors[field.key])
+      if (invalid) document.getElementById(invalid.id)?.focus()
       return
     }
 
@@ -132,18 +134,34 @@ export function DeliveryDetailsDialog({ onClose }: DeliveryDetailsDialogProps) {
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-brand-brown/45 sm:items-center sm:p-4"
+    <dialog
+      ref={dialog}
+      role="dialog"
+      onKeyDown={(event) => {
+        if (event.key !== 'Tab') return
+        const controls = event.currentTarget.querySelectorAll<HTMLElement>(
+          'input:enabled, button:enabled',
+        )
+        const first = controls[0]
+        const last = controls[controls.length - 1]
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault()
+          last.focus()
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault()
+          first.focus()
+        }
+      }}
+      aria-labelledby="delivery-details-title"
+      onCancel={onClose}
       onClick={onClose}
+      className="mx-auto mt-auto w-full max-w-none bg-transparent text-brand-brown backdrop:bg-brand-brown/45 sm:my-auto sm:max-w-md"
     >
       <form
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="delivery-details-title"
         onSubmit={handleSubmit}
         noValidate
         onClick={(event) => event.stopPropagation()}
-        className="max-h-[90dvh] w-full overflow-y-auto rounded-t-2xl bg-off-white px-5 pb-6 pt-5 shadow-panel sm:max-w-md sm:rounded-card sm:p-6"
+        className="max-h-[90dvh] w-full overflow-y-auto overscroll-contain rounded-t-2xl bg-off-white px-5 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-5 shadow-panel sm:max-w-md sm:rounded-card sm:p-6"
       >
         <div className="flex items-start justify-between gap-3">
           <div>
@@ -153,7 +171,7 @@ export function DeliveryDetailsDialog({ onClose }: DeliveryDetailsDialogProps) {
             >
               Delivery details
             </h2>
-            <p className="mt-1 text-[12.5px] leading-relaxed text-brand-brown/55">
+            <p className="mt-1 text-[12.5px] leading-relaxed text-brand-brown/80">
               We send these with your order on WhatsApp.
             </p>
           </div>
@@ -161,7 +179,7 @@ export function DeliveryDetailsDialog({ onClose }: DeliveryDetailsDialogProps) {
             type="button"
             onClick={onClose}
             aria-label="Close delivery details"
-            className="-mr-1 -mt-1 grid h-9 w-9 shrink-0 place-items-center rounded-full text-brand-brown/50 transition-colors hover:bg-cream hover:text-brand-brown"
+            className="-mr-1 -mt-1 grid h-9 w-9 shrink-0 place-items-center rounded-full text-brand-brown/80 transition-colors hover:bg-cream hover:text-brand-brown"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -188,7 +206,7 @@ export function DeliveryDetailsDialog({ onClose }: DeliveryDetailsDialogProps) {
             <button
               type="button"
               onClick={clearAll}
-              className="inline-flex min-h-9 items-center rounded-full px-2 text-[12.5px] font-medium text-brand-brown/55 underline-offset-4 transition-colors hover:text-brand-brown hover:underline"
+              className="inline-flex min-h-9 items-center rounded-full px-2 text-[12.5px] font-medium text-brand-brown/80 underline-offset-4 transition-colors hover:text-brand-brown hover:underline"
             >
               Clear
             </button>
@@ -199,6 +217,6 @@ export function DeliveryDetailsDialog({ onClose }: DeliveryDetailsDialogProps) {
           Send on WhatsApp
         </button>
       </form>
-    </div>
+    </dialog>
   )
 }

@@ -6,7 +6,7 @@ const items = [
   {
     icon: Coffee,
     title: 'Brewed after you order',
-    text: 'Chai and coffee, made fresh to order.',
+    text: 'Choose sugar and strength for each cup.',
   },
   {
     icon: Building2,
@@ -35,7 +35,7 @@ export function TrustStrip() {
               </span>
               <div>
                 <p className="text-[13px] font-semibold leading-tight text-brand-brown">{title}</p>
-                <p className="mt-0.5 text-[12px] leading-relaxed text-brand-brown/55">{text}</p>
+                <p className="mt-0.5 text-[12px] leading-relaxed text-brand-brown/80">{text}</p>
               </div>
             </li>
           ))}

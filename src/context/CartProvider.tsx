@@ -4,12 +4,13 @@ import { CartContext } from '@/context/cartContext'
 import type { CartNotice } from '@/context/cartContext'
 import { useCatalog } from '@/context/catalogContext'
 import { useStoreSettings } from '@/context/settingsContext'
-import { featuredProducts } from '@/data/menu'
+import { isFirebaseConfigured } from '@/lib/firebase/environment'
 import { orderSettings } from '@/data/site'
 import {
   calculateCartTotals,
   clampQuantity,
   createCartLine,
+  deliveryNote,
   readStoredCart,
   writeStoredCart,
 } from '@/lib/cart'
@@ -20,9 +21,11 @@ type CartProviderProps = {
 }
 
 export function CartProvider({ children }: CartProviderProps) {
-  const { products } = useCatalog()
+  const { products, loading, error, usingLaunchCatalog } = useCatalog()
   const { settings } = useStoreSettings()
-  const [items, setItems] = useState<CartItem[]>(() => readStoredCart(featuredProducts))
+  const catalog = loading || error || (isFirebaseConfigured && usingLaunchCatalog) ? null : products
+  const [items, setItems] = useState<CartItem[]>(() => readStoredCart(catalog))
+  const [lastCatalog, setLastCatalog] = useState(catalog)
   const [notice, setNotice] = useState<CartNotice | null>(null)
   const noticeCounter = useRef(0)
   const noticeTimer = useRef<number | null>(null)
@@ -34,16 +37,18 @@ export function CartProvider({ children }: CartProviderProps) {
 
   useEffect(() => {
     itemsRef.current = items
+    if (items.length === 0) deliveryNote('')
     writeStoredCart(items)
   }, [items])
 
   // Keep a saved cart in step with admin-managed products and prices.
-  useEffect(() => {
-    setItems((current) => {
+  if (lastCatalog !== catalog) {
+    setLastCatalog(catalog)
+    if (catalog) setItems((current) => {
       let changed = false
 
       const next = current.flatMap((item) => {
-        const product = products.find((entry) => entry.id === item.productId)
+        const product = catalog.find((entry) => entry.id === item.productId)
 
         if (!product || !product.isAvailable || product.isActive === false) {
           changed = true
@@ -71,7 +76,7 @@ export function CartProvider({ children }: CartProviderProps) {
 
       return changed ? next : current
     })
-  }, [products])
+  }
 
   useEffect(() => {
     return () => {

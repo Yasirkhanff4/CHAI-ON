@@ -10,6 +10,7 @@ import { business, navLinks } from '@/data/site'
 export function Header() {
   const [menuOpen, setMenuOpen] = useState(false)
   const { totals } = useCart()
+  const menuButtonRef = useRef<HTMLButtonElement>(null)
   const closeButtonRef = useRef<HTMLButtonElement>(null)
   const drawerRef = useRef<HTMLDivElement>(null)
 
@@ -41,12 +42,14 @@ export function Header() {
       }
     }
 
+    const menuButton = menuButtonRef.current
     const previousOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     document.addEventListener('keydown', handleKeyDown)
     closeButtonRef.current?.focus()
 
     return () => {
+      menuButton?.focus({ preventScroll: true })
       document.body.style.overflow = previousOverflow
       document.removeEventListener('keydown', handleKeyDown)
     }
@@ -61,7 +64,7 @@ export function Header() {
             <span className="truncate">G-11 Markaz, Islamabad</span>
           </p>
           <div className="flex shrink-0 items-center gap-4 sm:gap-5">
-            <span className="hidden text-off-white/60 sm:inline">
+            <span className="hidden text-off-white/80 sm:inline">
               Open daily, {business.hours}
             </span>
             <a href={business.phoneHref} className="transition-colors hover:text-soft-pink">
@@ -86,10 +89,10 @@ export function Header() {
                 end={link.to === '/'}
                 className={({ isActive }) =>
                   [
-                    'inline-flex min-h-9 items-center rounded-full px-3.5 text-[13.5px] transition duration-200 ease-smooth focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-red xl:px-4',
+                    'inline-flex min-h-9 items-center rounded-full px-3.5 text-[13.5px] transition duration-150 ease-smooth focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-red xl:px-4',
                     isActive
                       ? 'bg-off-white font-semibold text-brand-red shadow-card ring-1 ring-brand-brown/[0.04]'
-                      : 'font-medium text-brand-brown/60 hover:bg-off-white/60 hover:text-brand-brown',
+                      : 'font-medium text-brand-brown/80 hover:bg-off-white/60 hover:text-brand-brown',
                   ].join(' ')
                 }
               >
@@ -106,7 +109,7 @@ export function Header() {
                   ? `View cart, ${totals.itemCount} ${totals.itemCount === 1 ? 'item' : 'items'}`
                   : 'View cart'
               }
-              className="relative inline-flex h-10 w-10 items-center justify-center rounded-full border border-brand-brown/10 bg-off-white/70 text-brand-brown transition duration-200 ease-smooth hover:border-brand-brown/20 hover:bg-off-white"
+              className="relative inline-flex h-10 w-10 items-center justify-center rounded-full border border-brand-brown/10 bg-off-white/70 text-brand-brown transition duration-150 ease-smooth hover:border-brand-brown/20 hover:bg-off-white"
             >
               <ShoppingBag className="h-[18px] w-[18px]" aria-hidden="true" />
               {totals.itemCount > 0 && (
@@ -120,11 +123,12 @@ export function Header() {
             </Link>
             <button
               type="button"
+              ref={menuButtonRef}
               onClick={() => setMenuOpen(true)}
               aria-label="Open navigation menu"
               aria-expanded={menuOpen}
               aria-controls="mobile-menu"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-brand-brown/10 bg-off-white/70 text-brand-brown transition duration-200 ease-smooth hover:border-brand-brown/20 hover:bg-off-white lg:hidden"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-brand-brown/10 bg-off-white/70 text-brand-brown transition duration-150 ease-smooth hover:border-brand-brown/20 hover:bg-off-white lg:hidden"
             >
               <MenuIcon className="h-[18px] w-[18px]" aria-hidden="true" />
             </button>
@@ -146,7 +150,7 @@ export function Header() {
             role="dialog"
             aria-modal="true"
             aria-label="Mobile navigation"
-            className="absolute inset-y-0 right-0 flex w-[88%] max-w-sm animate-[slide-in_0.25s_ease-out] flex-col overflow-y-auto rounded-l-panel bg-off-white p-5 shadow-panel"
+            className="absolute inset-y-0 right-0 flex w-[88%] max-w-sm animate-[slide-in_0.16s_ease-out] flex-col overflow-y-auto rounded-l-panel bg-off-white p-5 shadow-panel"
           >
             <div className="flex items-center justify-between">
               <Logo size="sm" />
@@ -173,7 +177,7 @@ export function Header() {
                       'flex min-h-12 items-center justify-between gap-3 border-b border-brand-brown/10 py-3 text-[16px] transition-colors',
                       isActive
                         ? 'font-semibold text-brand-red'
-                        : 'font-medium text-brand-brown/65 hover:text-brand-brown',
+                        : 'font-medium text-brand-brown/80 hover:text-brand-brown',
                     ].join(' ')
                   }
                 >
@@ -193,7 +197,7 @@ export function Header() {
               </Link>
             </div>
 
-            <div className="mt-auto space-y-3 border-t border-brand-brown/10 pt-5 text-sm text-brand-brown/65">
+            <div className="mt-auto space-y-3 border-t border-brand-brown/10 pt-5 text-sm text-brand-brown/80">
               <a
                 href={business.phoneHref}
                 className="flex min-h-11 items-center gap-2.5 transition-colors hover:text-brand-brown"

@@ -16,7 +16,7 @@ function OptionGroup({
 }) {
   return (
     <div>
-      <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-brown/45">
+      <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-brown/80">
         {label}
       </p>
       <div className="mt-2 flex flex-wrap gap-1.5">
@@ -27,7 +27,7 @@ function OptionGroup({
               key={option.value}
               className={[
                 'inline-flex min-h-9 items-center rounded-full px-3 text-[12.5px] font-medium',
-                active ? 'bg-brand-red text-white' : 'bg-cream text-brand-brown/65',
+                active ? 'bg-brand-red text-white' : 'bg-cream text-brand-brown/80',
               ].join(' ')}
             >
               {option.label.replace(' Sugar', '')}
@@ -50,7 +50,7 @@ export function CustomizeTea() {
                 tone="light"
                 eyebrow="Your order"
                 title="Sugar and strength, your way."
-                description="Two quick choices for chai and coffee. No account and no long forms."
+                description="Less sugar for you, strong chai for a colleague. Choose separately for each cup."
               />
 
               <Link to="/menu" className={buttonClasses('light', 'lg', 'mt-7')}>
@@ -63,11 +63,11 @@ export function CustomizeTea() {
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <p className="text-[16px] font-semibold leading-tight">Your cup</p>
-                  <p className="mt-1 text-[12.5px] leading-relaxed text-brand-brown/50">
-                    Two choices, remembered for next time.
+                  <p className="mt-1 text-[12.5px] leading-relaxed text-brand-brown/80">
+                    Regular sugar and strength.
                   </p>
                 </div>
-                <span className="rounded-full bg-cream px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-brand-brown/45">
+                <span className="rounded-full bg-cream px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-brand-brown/80">
                   Preview
                 </span>
               </div>
@@ -77,8 +77,8 @@ export function CustomizeTea() {
                 <OptionGroup label="Strength" options={strengthOptions} selected="normal" />
               </div>
 
-              <p className="mt-5 border-t border-brand-brown/10 pt-4 text-[12px] leading-relaxed text-brand-brown/50">
-                Pick these on the menu when you add a chai or coffee to your cart.
+              <p className="mt-5 border-t border-brand-brown/10 pt-4 text-[12px] leading-relaxed text-brand-brown/80">
+                Choose yours on the menu before adding each cup.
               </p>
             </div>
           </div>

@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import { Outlet } from 'react-router-dom'
 import { CartToast } from '@/components/cart/CartToast'
 import { Footer } from '@/components/layout/Footer'
@@ -15,7 +16,9 @@ export function SiteLayout() {
       </a>
       <Header />
       <main id="main" className="flex-1 pb-16 sm:pb-0">
-        <Outlet />
+        <Suspense fallback={<p role="status" className="p-6 text-center">Loading…</p>}>
+          <Outlet />
+        </Suspense>
       </main>
       <Footer />
       <CartToast />

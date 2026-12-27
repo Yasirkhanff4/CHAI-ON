@@ -1,22 +1,16 @@
 /**
- * End-to-end test of the trusted createOrder Cloud Function against the
- * Firestore + Functions emulators. Guest checkout needs no auth token, so the
- * callable is exercised exactly as the website calls it.
- *
- * Run:
- *   npm run functions:build && npm run test:orders
+ * Exercise the compiled callable handler and real transactions with isolated
+ * synthetic identities. Start Firestore on port 8080 and build functions first.
  */
-process.env.GCLOUD_PROJECT ??= 'demo-chaion'
-process.env.FIRESTORE_EMULATOR_HOST ??= '127.0.0.1:8080'
-process.env.FIREBASE_AUTH_EMULATOR_HOST ??= '127.0.0.1:9099'
-
+const projectId = 'demo-price-' + Date.now()
+process.env.GCLOUD_PROJECT = projectId
+process.env.FIRESTORE_EMULATOR_HOST = '127.0.0.1:8080'
+process.env.FIREBASE_CONFIG = JSON.stringify({ projectId })
+const { createOrder } = await import('../functions/lib/index.js')
 const { initializeApp } = await import('firebase-admin/app')
 const { getFirestore } = await import('firebase-admin/firestore')
-
-const app = initializeApp({ projectId: 'demo-chaion' })
-const db = getFirestore(app)
-
-const ENDPOINT = 'http://127.0.0.1:5001/demo-chaion/asia-south1/createOrder'
+const db = getFirestore(initializeApp({ projectId }))
+const guest = { uid: 'anonymous-owner' }
 
 const details = {
   fullName: 'Ayesha Khan',
@@ -40,23 +34,22 @@ function record(name, ok, detail = '') {
   }
 }
 
-async function call(payload) {
-  const response = await fetch(ENDPOINT, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ data: payload }),
-  })
-  return { status: response.status, body: await response.json() }
+async function call(data, auth = guest) {
+  try {
+    const result = await createOrder.run({ data, auth })
+    return { status: 200, body: { result } }
+  } catch (error) {
+    if (!error.httpErrorCode) throw error
+    return { status: error.httpErrorCode.status, body: {
+      error: { status: error.httpErrorCode.canonicalName, details: error.details },
+    } }
+  }
 }
 
 async function orderCount() {
   const snapshot = await db.collection('orders').get()
   return snapshot.size
 }
-
-// Clean slate and seed trusted data.
-const existingOrders = await db.collection('orders').get()
-await Promise.all(existingOrders.docs.map((entry) => entry.ref.delete()))
 
 await db.doc('settings/store').set({
   businessName: 'CHAYON',
@@ -96,7 +89,7 @@ const first = await call({
     // A tampered field the server must ignore:
     { productId: 'karak-chai', quantity: 1, sugar: 'normal', strength: 'normal', unitPrice: 1 },
   ],
-  requestKey: 'test-request-0001',
+  requestKey: 'test-request-0001', expectedTotal: 480, expectedPrices: [150, 180],
 })
 
 const firstOrder = first.body.result
@@ -113,14 +106,14 @@ record(
 )
 record('starts unpaid on cash on delivery', firstOrder?.paymentStatus === 'UNPAID')
 record('starts as NEW', firstOrder?.orderStatus === 'NEW')
-record('guest order has no customer id', firstOrder?.customerId === null)
+record('guest owns order', firstOrder?.customerId === guest.uid)
 record('phone stored in E.164', firstOrder?.phone === '+923001112223', firstOrder?.phone)
-record('customer id is null in Firestore', (await db.doc(`orders/${firstOrder?.orderNumber}`).get()).get('customerId') === null)
+record('customer id matches guest in Firestore', (await db.doc(`orders/${firstOrder?.orderNumber}`).get()).get('customerId') === guest.uid)
 
 const retry = await call({
   details,
   items: [{ productId: 'doodh-patti', quantity: 2, sugar: 'less', strength: 'strong' }],
-  requestKey: 'test-request-0001',
+  requestKey: 'test-request-0001', expectedTotal: 480, expectedPrices: [150, 180],
 })
 record(
   'retrying the same request key returns the same order',
@@ -183,6 +176,20 @@ const badSugar = await call({
 })
 record('rejects an invalid customization', badSugar.body.error !== undefined)
 
+const line = { productId: 'doodh-patti', quantity: 1, sugar: 'less', strength: 'light' }
+const quote = { details, items: [line], requestKey: 'price-test', expectedTotal: 150, expectedPrices: [150] }
+for (const [label, patch, status] of [
+  ['changed price', { expectedPrices: [149] }, 'FAILED_PRECONDITION'],
+  ['forged total', { expectedTotal: 1 }, 'FAILED_PRECONDITION'],
+  ['fractional quantity', { items: [{ ...line, quantity: 1.5 }] }, 'INVALID_ARGUMENT'],
+  ['merged quantity cap', { items: [line, { ...line, quantity: 20 }] }, 'INVALID_ARGUMENT'],
+  ['invalid strength', { items: [{ ...line, strength: 'invalid' }] }, 'INVALID_ARGUMENT'],
+  ['too many lines', { items: Array(21).fill(line) }, 'INVALID_ARGUMENT'],
+]) {
+  const response = await call({ ...quote, ...patch }, { uid: 'quote-checks' })
+  record(label, response.body.error?.status === status)
+}
+record('session required', (await call(quote, null)).body.error?.status === 'UNAUTHENTICATED')
 record('failed attempts created no orders', (await orderCount()) === before)
 
 console.log('\nDelivery charge and store settings')
@@ -191,7 +198,7 @@ await db.doc('settings/store').update({ deliveryCharge: 50, minimumOrder: 300 })
 const charged = await call({
   details: { ...details, phone: '0300 1112229' },
   items: [{ productId: 'karak-chai', quantity: 2, sugar: 'normal', strength: 'normal' }],
-  requestKey: 'test-request-0008',
+  requestKey: 'test-request-0008', expectedTotal: 410, expectedPrices: [180],
 })
 record(
   'applies the configured delivery charge',

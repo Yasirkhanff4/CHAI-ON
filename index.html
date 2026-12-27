@@ -4,6 +4,22 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/webp" href="/brand/logo.webp" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="/node_modules/@fontsource/barlow-condensed/files/barlow-condensed-latin-700-normal.woff2" />
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="/node_modules/@fontsource/inter/files/inter-latin-400-normal.woff2" />
+    <script>
+      if (location.pathname === '/' || location.pathname === '/menu') {
+        const hero = document.createElement('link')
+        hero.rel = 'preload'
+        hero.as = 'image'
+        hero.type = 'image/avif'
+        hero.imageSrcset = '/images/doodh-patti-480.avif 480w, /images/doodh-patti-800.avif 800w, /images/doodh-patti-1000.avif 1000w'
+        hero.imageSizes = location.pathname === '/menu'
+          ? '(min-width: 1280px) 572px, (min-width: 768px) 45vw, calc(100vw - 56px)'
+          : '(min-width: 1280px) 564px, (min-width: 1024px) 45vw, (min-width: 640px) calc(100vw - 88px), calc(100vw - 56px)'
+        hero.fetchPriority = 'high'
+        document.head.append(hero)
+      }
+    </script>
     <meta name="theme-color" content="#7A0F0F" />
     <meta
       name="description"
