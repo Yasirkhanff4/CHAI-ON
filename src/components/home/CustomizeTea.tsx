@@ -41,7 +41,7 @@ function OptionGroup({
 
 export function CustomizeTea() {
   return (
-    <section className="pb-16 sm:pb-24">
+    <section>
       <Container>
         <div className="rounded-panel bg-brand-maroon px-5 py-10 text-off-white shadow-panel sm:px-10 sm:py-12 lg:px-14 lg:py-16">
           <div className="grid items-center gap-10 lg:grid-cols-[1.05fr_0.95fr] lg:gap-14">
@@ -49,8 +49,8 @@ export function CustomizeTea() {
               <SectionHeading
                 tone="light"
                 eyebrow="Your order"
-                title="Sugar and strength, your way."
-                description="Less sugar for you, strong chai for a colleague. Choose separately for each cup."
+                title="How do you take your chai?"
+                description="You can choose the sugar and strength for each cup in the same order."
               />
 
               <Link to="/menu" className={buttonClasses('light', 'lg', 'mt-7')}>

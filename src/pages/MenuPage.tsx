@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { AlertCircle, Banknote, Clock, Truck } from 'lucide-react'
+import { Banknote, Clock, Truck } from 'lucide-react'
+import { CatalogNotice } from '@/components/menu/CatalogNotice'
 import { MenuProductCard } from '@/components/menu/MenuProductCard'
 import { Container } from '@/components/ui/Container'
 import { PageIntro } from '@/components/ui/PageIntro'
@@ -24,15 +25,15 @@ const perks = [
   {
     icon: Banknote,
     title: 'Cash on delivery',
-    description: 'Pay when the chai reaches you.',
+    description: 'Pay when your order arrives.',
   },
 ]
 
 export function MenuPage() {
   useDocumentTitle('Menu | CHAYON')
-  const { products, loading, error } = useCatalog()
+  const { products, loading } = useCatalog()
   const { settings } = useStoreSettings()
-  const [category, setCategory] = useState<MenuCategory>('Chai')
+  const [selected, setCategory] = useState<MenuCategory>()
 
   const grouped = products.reduce<Record<MenuCategory, typeof products>>(
     (groups, product) => {
@@ -41,7 +42,11 @@ export function MenuPage() {
     },
     { Chai: [], Coffee: [], Bites: [], Combos: [] },
   )
-  const visible = grouped[category]
+  const categories = MENU_CATEGORIES.filter(name => grouped[name].length > 0)
+  const category = selected && categories.includes(selected) ? selected : categories[0]
+  // Forget a removed selection so it won't take focus when restocked.
+  if (selected && selected !== category) setCategory(category)
+  const visible = category ? grouped[category] : []
 
   // Keep the chat shortcut clear of the sugar, strength and Add controls.
   useEffect(() => {
@@ -80,102 +85,95 @@ export function MenuPage() {
     <>
       <PageIntro
         eyebrow="Menu"
-        title="Chai, coffee, nuggets and cake rusk."
-        description="Choose a category, then add each item to your cart."
+        title="What would you like?"
+        description="Ordering for a few people? You can customise each cup separately."
       />
 
-      <section aria-label="Menu" className="py-8 sm:py-12">
+      <section aria-label="Menu" className="pt-4 sm:pb-12 sm:pt-7">
         <Container>
-          {error && (
-            <p
-              role="status"
-              className="mb-6 flex items-start gap-2.5 rounded-card bg-brand-red/[0.05] px-4 py-3.5 text-[12.5px] leading-relaxed text-brand-brown/85"
-            >
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-brand-red" aria-hidden="true" />
-              We could not load the live menu, so you are seeing our standard menu. Call us if a
-              price looks wrong.
-            </p>
-          )}
-
-          <div
-            role="tablist"
-            aria-label="Menu categories"
-            className="no-scrollbar sticky top-[104px] z-20 -mx-5 mb-6 flex overflow-x-auto border-b border-brand-brown/10 bg-cream/95 px-5 py-2.5 backdrop-blur-xl sm:-mx-8 sm:px-8 lg:static lg:mx-0 lg:mb-8 lg:border-0 lg:bg-transparent lg:px-0 lg:py-0 lg:backdrop-blur-none"
-          >
-            <div className="inline-flex items-center gap-1 rounded-full bg-brand-brown/[0.05] p-1">
-              {MENU_CATEGORIES.map((name) => {
-                const active = category === name
-                return (
-                  <button
-                    key={name}
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    tabIndex={active ? 0 : -1}
-                    id={'tab-' + name}
-                    aria-controls="menu-items"
-                    onKeyDown={(event) => {
-                      const index = MENU_CATEGORIES.indexOf(name)
-                      const count = MENU_CATEGORIES.length
-                      const next = {
-                        ArrowRight: (index + 1) % count,
-                        ArrowLeft: (index + count - 1) % count,
-                        Home: 0,
-                        End: count - 1,
-                      }[event.key]
-                      if (next === undefined) return
-                      event.preventDefault()
-                      setCategory(MENU_CATEGORIES[next])
-                      document.getElementById('tab-' + MENU_CATEGORIES[next])?.focus()
-                    }}
-                    onClick={() => setCategory(name)}
-                    className={[
-                      'inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[13.5px] transition duration-150 ease-smooth sm:px-4',
-                      active
-                        ? 'bg-off-white font-semibold text-brand-red shadow-card'
-                        : 'font-medium text-brand-brown/80 hover:text-brand-brown',
-                    ].join(' ')}
-                  >
-                    {name}
-                    <span
-                      className={
-                        active
-                          ? 'text-[11px] tabular-nums text-brand-red/95'
-                          : 'text-[11px] tabular-nums text-brand-brown/80'
-                      }
-                    >
-                      {grouped[name].length}
-                    </span>
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-
-          <div id="menu-items" role="tabpanel" aria-labelledby={'tab-' + category} aria-busy={loading}>
-            {loading ? (
+          {loading ? (
+            <div role="status">
+              <span className="sr-only">Loading the menu…</span>
+              <div aria-hidden="true" className="mb-4 flex h-[69px] items-center lg:mb-6 lg:h-12">
+                <div className="h-12 w-24 rounded-full bg-soft-pink/25" />
+              </div>
               <div className="grid gap-4 md:grid-cols-2 lg:gap-6" aria-hidden="true">
-                {[0, 1, 2, 3].map((key) => (
-                  <div
-                    key={key}
-                    className="h-80 animate-pulse rounded-card bg-soft-pink/20"
-                  />
+                {[0, 1].map(key => (
+                  <div key={key} className="rounded-card bg-off-white p-2 shadow-card">
+                    <div className="aspect-[16/10] rounded-[0.95rem] bg-soft-pink/20" />
+                    <div className="mx-3 mt-5 h-5 w-2/5 rounded bg-soft-pink/30" />
+                    <div className="mx-3 mb-64 mt-3 h-3 w-3/4 rounded bg-soft-pink/20" />
+                  </div>
                 ))}
               </div>
-            ) : visible.length > 0 ? (
-              <div className="grid gap-4 md:grid-cols-2 lg:gap-6">
-                {visible.map((product, index) => (
-                  <MenuProductCard key={product.id} product={product} priority={index === 0} />
-                ))}
+            </div>
+          ) : category ? (
+            <>
+              <div
+                role="tablist"
+                aria-label="Menu categories"
+                className="no-scrollbar sticky top-[104px] z-20 -mx-5 mb-4 flex overflow-x-auto border-b border-brand-brown/10 bg-cream/95 px-5 py-2.5 backdrop-blur-xl sm:-mx-8 sm:px-8 lg:static lg:mx-0 lg:mb-6 lg:border-0 lg:bg-transparent lg:px-0 lg:py-0 lg:backdrop-blur-none"
+              >
+                <div className="inline-flex items-center gap-1 rounded-full bg-brand-brown/[0.05] p-1">
+                  {categories.map((name) => {
+                    const active = category === name
+                    return (
+                      <button
+                        key={name}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        tabIndex={active ? 0 : -1}
+                        id={'tab-' + name}
+                        aria-controls="menu-items"
+                        onKeyDown={(event) => {
+                          const index = categories.indexOf(name)
+                          const count = categories.length
+                          const next = {
+                            ArrowRight: (index + 1) % count,
+                            ArrowLeft: (index + count - 1) % count,
+                            Home: 0,
+                            End: count - 1,
+                          }[event.key]
+                          if (next === undefined) return
+                          event.preventDefault()
+                          setCategory(categories[next])
+                          document.getElementById('tab-' + categories[next])?.focus()
+                        }}
+                        onClick={() => setCategory(name)}
+                        className={[
+                          'inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[13.5px] transition duration-150 ease-smooth sm:px-4',
+                          active
+                            ? 'bg-off-white font-semibold text-brand-red shadow-card'
+                            : 'font-medium text-brand-brown/80 hover:text-brand-brown',
+                        ].join(' ')}
+                      >
+                        {name}
+                        <span
+                          className={
+                            active
+                              ? 'text-[11px] tabular-nums text-brand-red/95'
+                              : 'text-[11px] tabular-nums text-brand-brown/80'
+                          }
+                        >
+                          {grouped[name].length}
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
               </div>
-            ) : (
-              <p className="rounded-card bg-off-white px-5 py-12 text-center text-[14px] text-brand-brown/80 shadow-card">
-                Nothing in {category} right now. Check another category.
-              </p>
-            )}
-          </div>
+              <div id="menu-items" role="tabpanel" aria-labelledby={'tab-' + category}>
+                <div className="grid gap-4 md:grid-cols-2 lg:gap-6">
+                  {visible.map((product, index) => (
+                    <MenuProductCard key={product.id} product={product} priority={index === 0} />
+                  ))}
+                </div>
+              </div>
+            </>
+          ) : <CatalogNotice />}
 
-          <ul className="mt-10 grid gap-5 border-t border-brand-brown/10 pt-8 sm:grid-cols-3">
+          <ul className="mt-7 grid gap-5 border-t border-brand-brown/10 pt-6 sm:grid-cols-3">
             {perks.map((perk) => (
               <li key={perk.title} className="flex items-start gap-3">
                 <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-red/[0.06] text-brand-red">
@@ -191,7 +189,7 @@ export function MenuPage() {
             ))}
           </ul>
 
-          <p className="mt-8 text-[12.5px] leading-relaxed text-brand-brown/80">
+          <p className="mt-6 text-[12.5px] leading-relaxed text-brand-brown/80">
             Prices are in Pakistani Rupees.
             {settings.deliveryCharge === 0
               ? ' Delivery is free within the delivery area.'

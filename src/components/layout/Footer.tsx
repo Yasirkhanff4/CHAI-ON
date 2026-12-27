@@ -15,7 +15,7 @@ export function Footer() {
         <div>
           <Logo onDark />
           <p className="mt-4 max-w-xs text-sm leading-relaxed text-off-white/65">
-            Chai, coffee, nuggets and cake rusk. Fresh to your office desk.
+            Fresh chai from our shop in G-11 Markaz, Islamabad.
           </p>
           <WhatsAppActionBar
             href={buildWhatsAppGreetingUrl()}
@@ -75,10 +75,10 @@ export function Footer() {
       <div className="border-t border-off-white/10">
         <Container className="flex flex-col gap-2 py-5 text-[11.5px] text-off-white/80 sm:flex-row sm:items-center sm:justify-between">
           <p>
-            © {currentYear} {business.name}. Fresh to your office desk.
+            © {currentYear} {business.name}.
           </p>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-            <span>Chai · Coffee · Nuggets · Cake Rusk</span>
+            <span>G-11 Markaz · Islamabad</span>
             <Link to="/admin/login" className="transition-colors hover:text-soft-pink">
               Admin login
             </Link>

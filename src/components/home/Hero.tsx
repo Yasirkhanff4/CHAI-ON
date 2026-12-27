@@ -13,7 +13,7 @@ const proof = [
 
 export function Hero() {
   return (
-    <section className="pb-14 pt-5 sm:pb-20 sm:pt-8">
+    <section className="pb-10 pt-5 sm:pb-14 sm:pt-8">
       <Container>
         <div className="overflow-hidden rounded-panel bg-off-white shadow-panel">
           <div className="grid items-stretch lg:grid-cols-[1.04fr_0.96fr]">
@@ -28,12 +28,11 @@ export function Hero() {
               </p>
 
               <h1 className="poster-title mt-5 max-w-xl text-[44px] text-brand-brown sm:text-[58px] lg:text-[66px]">
-                Your chai break just got better.
+                Fresh chai, delivered to your office.
               </h1>
 
               <p className="mt-5 max-w-md text-[15.5px] leading-relaxed text-brand-brown/80">
-                We brew your chai or coffee when you order and bring it to your desk.
-                Add nuggets or cake rusk if you’re hungry.
+                We brew your chai when you order. Just tell us your building, floor and office number.
               </p>
 
               <div className="mt-7 flex flex-col gap-2.5 sm:flex-row sm:items-center">

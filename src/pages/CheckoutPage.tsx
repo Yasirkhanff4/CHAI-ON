@@ -90,10 +90,10 @@ export function CheckoutPage() {
 function CheckoutFlow() {
   const navigate = useNavigate()
   const { items, totals, clearCart } = useCart()
-  const { products, loading: menuLoading, error: menuError, usingLaunchCatalog } = useCatalog()
+  const { products, loading: menuLoading, error: menuError } = useCatalog()
   const { settings, loading: settingsLoading, isDefault } = useStoreSettings()
   const liveError = isFirebaseConfigured && !menuLoading && !settingsLoading &&
-    (menuError || usingLaunchCatalog || isDefault)
+    (menuError || isDefault)
   const checkingOrder = Boolean(menuLoading || settingsLoading || liveError)
 
   const [details, setDetails] = useState<CustomerDetails>(() => ({

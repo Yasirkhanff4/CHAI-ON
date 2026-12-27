@@ -2,9 +2,9 @@ import { expect, test } from '@playwright/test'
 import { expectNoBrokenImages, expectNoConsoleErrors, watchConsole } from './helpers'
 
 const PAGES = [
-  { path: '/', heading: /chai break/i },
-  { path: '/menu', heading: /Chai, coffee, nuggets/i },
-  { path: '/contact', heading: /one floor away/i },
+  { path: '/', heading: /fresh chai, delivered to your office/i },
+  { path: '/menu', heading: /what would you like/i },
+  { path: '/contact', heading: /get in touch/i },
   { path: '/track', heading: /Where is your chai/i },
 ]
 

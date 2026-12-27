@@ -17,7 +17,7 @@ export function CartPage() {
   const { items, clearCart } = useCart()
   const catalog = useCatalog()
   const store = useStoreSettings()
-  const unverified = isFirebaseConfigured && (catalog.error || catalog.usingLaunchCatalog || store.isDefault)
+  const unverified = isFirebaseConfigured && (catalog.error || catalog.loading || store.isDefault)
 
   return (
     <>

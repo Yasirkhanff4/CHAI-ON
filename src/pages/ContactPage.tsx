@@ -11,7 +11,7 @@ import { useDocumentTitle } from '@/lib/useDocumentTitle'
 
 const teamPoints = [
   'Add everything you need in one order.',
-  'One delivery, one address, one cash payment.',
+  'Pay for the whole order in cash at one address.',
   'Tell us the floor and office number. We bring it up.',
 ]
 
@@ -22,8 +22,8 @@ export function ContactPage() {
     <>
       <PageIntro
         eyebrow="Contact"
-        title="We are one floor away."
-        description="Questions about an order or a tray for the whole office? Give us a call."
+        title="Get in touch."
+        description="Call or message us about your order, or stop by our shop in G-11 Markaz."
       />
 
       <section className="py-8 sm:py-10">
@@ -32,7 +32,7 @@ export function ContactPage() {
         </Container>
       </section>
 
-      <section className="border-t border-brand-brown/10 bg-off-white/55 py-14 sm:py-20">
+      <section className="border-t border-brand-brown/10 bg-off-white/55 py-10 sm:py-14">
         <Container className="grid items-start gap-10 lg:grid-cols-2 lg:gap-16">
           <div>
             <p className="eyebrow text-brand-red">Ordering for a team</p>
@@ -76,8 +76,7 @@ export function ContactPage() {
               {business.deliveryArea}.
             </p>
             <p className="mt-2 text-[14px] leading-relaxed text-brand-brown/60">
-              We are inside Al Ghaffar Mall, so orders reach nearby offices and shops quickly and
-              still hot.
+              Not sure if we deliver to your building? Call us before you order.
             </p>
             <div className="mt-5 space-y-2.5 border-t border-brand-brown/10 pt-5 text-[13px] leading-relaxed text-brand-brown/60">
               <p>

@@ -8,7 +8,7 @@ const steps = [
   {
     number: '1',
     title: 'Pick your chai',
-    text: 'Choose Doodh Patti or Karak Chai, then set your sugar and strength.',
+    text: 'Choose your chai and tell us how you like it.',
   },
   {
     number: '2',
@@ -24,13 +24,13 @@ const steps = [
 
 export function OfficeDelivery() {
   return (
-    <section className="py-16 sm:py-24">
+    <section className="pb-10 sm:pb-14">
       <Container className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
         <div>
           <SectionHeading
             eyebrow="Delivery"
-            title="From our kettle to your floor."
-            description="We are on the 3rd floor of Al Ghaffar Mall, so your chai does not sit in traffic."
+            title="Office delivery in G-11 Markaz."
+            description="We deliver across the Markaz and to nearby offices around Al Ghaffar Mall."
           />
 
           <ol className="mt-8 space-y-6">

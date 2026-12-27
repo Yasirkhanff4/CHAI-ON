@@ -12,16 +12,15 @@ type CatalogProviderProps = {
   children: ReactNode
 }
 
-/**
- * Supplies the product catalog from Firestore when it is configured.
- * Until products exist in Firestore the launch catalog keeps the storefront
- * usable, and if the read fails the site still renders rather than going blank.
- */
+// Only an unconfigured local dev server may display the sample catalog.
+const localPreview = import.meta.env.DEV && !isFirebaseConfigured
+
 export function CatalogProvider({ children, enabled }: CatalogProviderProps) {
-  const [products, setProducts] = useState<Product[]>(featuredProducts)
-  const [usingLaunchCatalog, setUsingLaunchCatalog] = useState(true)
+  const [products, setProducts] = useState<Product[]>(localPreview ? featuredProducts : [])
   const [loading, setLoading] = useState(isFirebaseConfigured)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(
+    isFirebaseConfigured || localPreview ? null : 'Menu unavailable',
+  )
   const [reloadToken, setReloadToken] = useState(0)
 
   useEffect(() => {
@@ -29,9 +28,17 @@ export function CatalogProvider({ children, enabled }: CatalogProviderProps) {
 
     let disposed = false
     let unsubscribe: (() => void) | undefined
+    // Firestore may keep reconnecting without reporting a terminal error.
+    // Keep listening so a late server snapshot can recover the storefront.
+    const timeout = window.setTimeout(() => {
+      setLoading(false)
+      setError('The menu is taking longer than expected.')
+    }, 15000)
     const onError = (error: unknown) => {
+      window.clearTimeout(timeout)
       if (!disposed) {
         setLoading(false)
+        setProducts([])
         setError(describeFirebaseError(error, 'The menu could not be loaded.'))
       }
     }
@@ -41,15 +48,11 @@ export function CatalogProvider({ children, enabled }: CatalogProviderProps) {
         if (disposed) return
         unsubscribe = subscribeProducts(
           (nextProducts) => {
+            window.clearTimeout(timeout)
             setLoading(false)
             setError(null)
-            if (nextProducts.length === 0) {
-              setProducts(featuredProducts)
-              setUsingLaunchCatalog(true)
-              return
-            }
-            setProducts(nextProducts)
-            setUsingLaunchCatalog(false)
+            // An empty server snapshot is authoritative too.
+            setProducts(nextProducts.filter(product => product.isAvailable))
           },
           onError,
         )
@@ -57,13 +60,16 @@ export function CatalogProvider({ children, enabled }: CatalogProviderProps) {
       .catch(onError)
 
     return () => {
+      window.clearTimeout(timeout)
       disposed = true
       unsubscribe?.()
     }
   }, [enabled, reloadToken])
 
   const refresh = useCallback(() => {
-    setLoading(isFirebaseConfigured)
+    if (!isFirebaseConfigured) return
+    setError(null)
+    setLoading(true)
     setReloadToken((token) => token + 1)
   }, [])
 
@@ -73,8 +79,8 @@ export function CatalogProvider({ children, enabled }: CatalogProviderProps) {
   )
 
   const value = useMemo(
-    () => ({ products, loading, error, usingLaunchCatalog, refresh, getProduct }),
-    [products, loading, error, usingLaunchCatalog, refresh, getProduct],
+    () => ({ products, loading, error, refresh, getProduct }),
+    [products, loading, error, refresh, getProduct],
   )
 
   return <CatalogContext.Provider value={value}>{children}</CatalogContext.Provider>

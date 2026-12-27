@@ -5,8 +5,6 @@ export type CatalogContextValue = {
   products: Product[]
   loading: boolean
   error: string | null
-  /** True while the storefront is showing built-in launch data. */
-  usingLaunchCatalog: boolean
   refresh: () => void
   getProduct: (productId: string) => Product | undefined
 }

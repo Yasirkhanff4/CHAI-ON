@@ -4,7 +4,7 @@ import { SectionHeading } from '@/components/ui/SectionHeading'
 
 export function VisitUs() {
   return (
-    <section id="visit" className="py-16 sm:py-24">
+    <section id="visit" className="py-10 sm:py-14">
       <Container>
         <SectionHeading
           eyebrow="Find us"

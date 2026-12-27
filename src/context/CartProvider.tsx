@@ -4,7 +4,6 @@ import { CartContext } from '@/context/cartContext'
 import type { CartNotice } from '@/context/cartContext'
 import { useCatalog } from '@/context/catalogContext'
 import { useStoreSettings } from '@/context/settingsContext'
-import { isFirebaseConfigured } from '@/lib/firebase/environment'
 import { orderSettings } from '@/data/site'
 import {
   calculateCartTotals,
@@ -21,9 +20,9 @@ type CartProviderProps = {
 }
 
 export function CartProvider({ children }: CartProviderProps) {
-  const { products, loading, error, usingLaunchCatalog } = useCatalog()
+  const { products, loading, error } = useCatalog()
   const { settings } = useStoreSettings()
-  const catalog = loading || error || (isFirebaseConfigured && usingLaunchCatalog) ? null : products
+  const catalog = loading || error ? null : products
   const [items, setItems] = useState<CartItem[]>(() => readStoredCart(catalog))
   const [lastCatalog, setLastCatalog] = useState(catalog)
   const [notice, setNotice] = useState<CartNotice | null>(null)

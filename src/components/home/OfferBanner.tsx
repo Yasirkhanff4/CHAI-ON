@@ -10,16 +10,16 @@ export function OfferBanner() {
   if (!SHOW_FIRST_CUP_OFFER) return null
 
   return (
-    <section className="py-14 sm:py-20">
+    <section className="pt-10 sm:pt-14">
       <Container>
         <div className="overflow-hidden rounded-panel bg-brand-maroon text-off-white shadow-panel sm:grid sm:grid-cols-[1.05fr_0.95fr]">
           <div className="relative z-10 flex flex-col justify-center px-6 py-10 sm:px-10 sm:py-12 lg:px-12">
             <p className="eyebrow text-soft-pink">First cup offer</p>
             <h2 className="poster-title mt-3 max-w-md text-[34px] text-off-white sm:text-[44px]">
-              First cup free. Claim on WhatsApp.
+              Your first cup is free.
             </h2>
             <p className="mt-4 max-w-sm text-[14.5px] leading-relaxed text-off-white/70">
-              New around here? Send us a message and your first cup is on the house.
+              Ordering for the first time? Message us on WhatsApp to claim your cup.
             </p>
             <a
               href={buildFirstCupOfferUrl()}
